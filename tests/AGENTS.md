@@ -104,11 +104,10 @@ what was painted. Screenshots are the only evidence.
 
 ## Reporting a finding
 
-State the branch, the ntwebterm submodule SHA and version, and the renderer
+State the branch, the pinned ntwebterm version, and the renderer
 backend. Without all three a screenshot isn't reproducible:
 
 ```sh
 git rev-parse --abbrev-ref HEAD
-git -C third_party/ntwebterm log -1 --format='%h %ci %s'
-grep -m1 '"version"' third_party/ntwebterm/package.json
+grep -m1 '"version"' node_modules/ntwebterm/package.json
 ```

@@ -1,4 +1,0 @@
-[submodule "third_party/ntwebterm"]
-	path = third_party/ntwebterm
-	url = https://github.com/NimbleTerminal/ntwebterm.git
-	branch = built

@@ -1,11 +1,11 @@
-// Package the pinned, prebuilt engine; consumers never need our submodule.
+// Package the pinned, prebuilt engine; consumers never need a separate ntwebterm install.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = new URL('../dist/', import.meta.url);
-const upstream = new URL('../third_party/ntwebterm/', import.meta.url);
+const upstream = new URL('../node_modules/ntwebterm/', import.meta.url);
 rmSync(dist, { recursive: true, force: true });
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--sourceMap', 'false', '--declarationMap', 'false'], { cwd: root, stdio: 'inherit' });
 
@@ -35,9 +35,12 @@ for (const [name, license] of Object.entries({
 })) {
     copyFileSync(new URL(`../node_modules/${name}/${license}`, import.meta.url), new URL(`${name}.txt`, notices));
 }
-copyFileSync(new URL('ghostty/LICENSE', upstream), new URL('ghostty.txt', notices));
+// The npm package does not carry Ghostty's license file; ship our copy.
+copyFileSync(new URL('../etc/licenses/ghostty.txt', import.meta.url), new URL('ghostty.txt', notices));
+const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8')).packages['node_modules/ntwebterm'];
 writeFileSync(new URL('NOTICE.txt', vendor),
     `ntwebterm ${JSON.parse(readFileSync(new URL('package.json', upstream), 'utf8')).version}\n` +
     'Source: https://github.com/NimbleTerminal/ntwebterm\n' +
-    `Built commit: ${execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fileURLToPath(upstream), encoding: 'utf8' }).trim()}\n` +
-    'Runtime copied from the pinned prebuilt distribution. See LICENSE and licenses/.\n');
+    `Package: ${lock.resolved}\n` +
+    `Integrity: ${lock.integrity}\n` +
+    'Runtime copied from the pinned npm release. See LICENSE and licenses/.\n');

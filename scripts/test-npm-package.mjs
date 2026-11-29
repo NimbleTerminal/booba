@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const consumer = mkdtempSync(join(tmpdir(), 'booba-package-'));
 const run = (cmd, args, cwd = consumer) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });
 try {
-    // prepack builds from the pinned submodule, even if dist was stale or absent.
+    // prepack builds from the pinned ntwebterm package, even if dist was stale or absent.
     run('npm', ['pack', '--loglevel=error', '--pack-destination', consumer], root);
     const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
     writeFileSync(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module' }));

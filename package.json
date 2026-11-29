@@ -35,7 +35,7 @@
   "license": "MIT",
   "devDependencies": {
     "happy-dom": "^21.0.4",
-    "ntwebterm": "file:third_party/ntwebterm",
+    "ntwebterm": "0.6.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0"
   },

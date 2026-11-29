@@ -9,9 +9,9 @@ Releases. npmjs.com distribution is deferred and is not a release prerequisite.
 `npm run build` compiles Booba and copies the pinned ntwebterm prebuilt ESM runtime,
 Vite chunks, declarations, WASM, and license notices into `dist/ntwebterm/`.
 Both JS and declaration imports are rewritten to relative paths. The only published
-dependency is `@webgpu/types`, needed by the renderer declarations. The local
-`file:third_party/ntwebterm` dependency is development-only. Consumers do not need
-Git, the submodule, Bun, Zig, or a separately published ntwebterm package.
+dependency is `@webgpu/types`, needed by the renderer declarations. The pinned
+`ntwebterm` dependency is development-only. Consumers do not need Bun, Zig, or a
+separate ntwebterm install.
 
 The package is ESM and browser-oriented; import from `@nimbleterminal/booba`.
 The upstream bundle loads its inline WASM payload by default. There is no runtime
@@ -20,7 +20,7 @@ CDN dependency. The standalone binary is also exported as
 This is the terminal engine, not the application's Go WASM.
 Source maps are omitted because packaging rewrites imports after compilation.
 
-Build prerequisites are `git submodule update --init --recursive` and `npm ci`.
+The only build prerequisite is `npm ci`.
 `npm pack` runs the build through `prepack`, preventing stale dist files from
 being shipped. `npm run test:package` installs that tarball in a temporary project
 outside the checkout, checks JS imports and strict NodeNext/Bundler declarations,

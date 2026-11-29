@@ -1,6 +1,7 @@
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
-const source = new URL('../third_party/ntwebterm/dist/', import.meta.url);
+// The pinned ntwebterm release, installed from npm by `npm ci`.
+const source = new URL('../node_modules/ntwebterm/dist/', import.meta.url);
 const destination = new URL('../serve/static/ntwebterm/', import.meta.url);
 const runtimeFiles = readdirSync(source, { withFileTypes: true })
     .filter(entry => entry.isFile() && /\.(js|wasm)$/.test(entry.name))

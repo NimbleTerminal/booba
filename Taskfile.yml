@@ -35,6 +35,7 @@ tasks:
     cmds:
       - task fmt-check go-tidy-check go-verify
       - task assets-check
+      - task assets-provenance
       - env -u TERM_PROGRAM -u COLORTERM task test
       - task vet go-lint
       - go build ./...
@@ -74,7 +75,7 @@ tasks:
     desc: 'Regenerate embedded assets and check they match HEAD'
     deps: [npm-deps]
     cmds:
-      # Direct commands bypass Task timestamps without forcing a submodule reset.
+      # Direct commands bypass Task timestamps.
       - npm run build:embed
       - node scripts/copy-ntwebterm-assets.mjs
       - |
@@ -84,6 +85,12 @@ tasks:
           echo 'Embedded assets differ from HEAD; review and commit regenerated assets.' >&2
           exit 1
         fi
+
+  assets-provenance:
+    desc: 'Verify npm signatures and that ntwebterm carries provenance from its publish workflow (needs network)'
+    deps: [npm-deps]
+    cmds:
+      - node scripts/verify-ntwebterm-provenance.mjs
 
   dev-deps:
     desc: 'Install developer dependencies'
@@ -103,17 +110,15 @@ tasks:
 
   npm-deps:
     desc: 'Install npm dependencies'
-    deps: [init-submodules]
     run: once
     cmds:
       - npm ci
     sources:
-      - .npmrc
       - package.json
       - package-lock.json
-      - third_party/ntwebterm/package.json
-      - third_party/ntwebterm/dist/*
-      - third_party/ntwebterm/ghostty-vt.wasm
+    # Reinstall when node_modules was removed, not only when the pins change.
+    generates:
+      - node_modules/.package-lock.json
 
   build:
     desc: 'Build all the things'
@@ -171,8 +176,8 @@ tasks:
 
   build-assets:
     desc: 'Build frontend assets'
-    # npm-deps initializes the submodule first, so npm and tsc both see
-    # the checked-out ntwebterm package and its prebuilt declarations.
+    # npm-deps installs the pinned ntwebterm package, so tsc sees its
+    # prebuilt declarations.
     deps: [npm-deps]
     run: once
     cmds:
@@ -181,7 +186,7 @@ tasks:
       - package.json
       - tsconfig.json
       - tsconfig.embed.json
-      - third_party/ntwebterm/dist/ntwebterm.d.ts
+      - package-lock.json
       - ts/*.ts
     generates:
       - serve/static/booba/*.js
@@ -192,27 +197,15 @@ tasks:
     cmds:
       - npm run build
 
-  init-submodules:
-    desc: 'Initialize git submodules (third_party/ntwebterm on built ships prebuilt dist/)'
-    run: once
-    cmds:
-      - git submodule update --init --recursive
-    # Preserve an initialized checkout, including an intentional dependency
-    # bump that has not been staged yet. After switching booba branches, run
-    # git submodule update --init --recursive explicitly to sync their pins.
-    status:
-      - test -e third_party/ntwebterm/.git
-      - test -e third_party/ntwebterm/dist/ntwebterm.d.ts
-
   build-serve-assets:
     desc: 'Copy prebuilt ntwebterm browser runtime assets for go:embed'
-    deps: [build-assets, init-submodules]
+    deps: [build-assets]
     run: once
     cmds:
       - node scripts/copy-ntwebterm-assets.mjs
     sources:
       - scripts/copy-ntwebterm-assets.mjs
-      - third_party/ntwebterm/dist/*
+      - package-lock.json
     generates:
       - serve/static/ghostty-web/ghostty-web.js
       - serve/static/ghostty-web/ghostty-vt.wasm

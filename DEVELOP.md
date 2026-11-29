@@ -31,17 +31,11 @@ installed golangci-lint binary to panic while analyzing the standard library.
 The hook also uses that toolchain's `gofmt`. Go downloads the selected toolchain
 automatically if it is not already installed.
 
-Booba vendors [`ntwebterm`](https://github.com/NimbleTerminal/ntwebterm) as a git submodule at `third_party/ntwebterm`. Clone with submodules:
+Booba consumes [`ntwebterm`](https://github.com/NimbleTerminal/ntwebterm) as a signed npm release, pinned to an exact version in `package.json` and by SHA-512 in `package-lock.json`. A plain clone plus `npm ci` (which the build tasks run for you) is all the setup needed.
 
-```sh
-git clone --recurse-submodules https://github.com/NimbleTerminal/booba.git
-# or after a regular clone:
-git submodule update --init --recursive
-```
+The package ships the prebuilt `dist/` (wasm + JS + .d.ts). `task build` copies only the browser runtime `.js` and `.wasm` files into `serve/static/ntwebterm/`, runs the booba TypeScript embed, and produces `bin/booba` — no `bun` or `zig` toolchain needed locally. The copy script prunes obsolete chunks and non-runtime artifacts. Upstream declarations remain available through the installed npm package.
 
-The submodule is pinned to the `built` branch, which ships the prebuilt `dist/` (wasm + JS + .d.ts) committed alongside the source by ntwebterm's CI. `task build` copies only the browser runtime `.js` and `.wasm` files into `serve/static/ntwebterm/`, runs the booba TypeScript embed, and produces `bin/booba` — no `bun` or `zig` toolchain needed locally. The copy script prunes obsolete chunks and non-runtime artifacts. Upstream declarations remain available through the installed npm package.
-
-The embedded `serve/static/booba/*.js` and `serve/static/ntwebterm/*` files are committed so Go builds need no JS toolchain. They're refreshed by bumping the `third_party/ntwebterm` submodule pointer to a new `built` tip and re-running `task build-serve-assets` locally before committing.
+The embedded `serve/static/booba/*.js` and `serve/static/ntwebterm/*` files are committed so Go builds need no JS toolchain. They're refreshed by bumping the pinned `ntwebterm` version and re-running `task build-serve-assets` locally before committing.
 
 The `serve/static` package (`serve/static/embed.go`) `go:embed`s these same files, so both the `serve` package and the `booba-assets` scaffolding tool ship them inside their binaries. Explicit `*.js` and `*.wasm` patterns include underscore-prefixed Vite chunks while excluding CJS bundles, declarations, and maps left over from older builds. The embed build emits JavaScript only; `npm run build` emits declarations and a self-contained ntwebterm distribution into `dist/` for npm consumers. Source maps are omitted because the packaging step rewrites imports. See [npm packaging and publication](docs/NPM.md).
 
@@ -61,9 +55,10 @@ independent of the terminal running Task.
 
 Asset generation bypasses Task timestamps and checks all three embedded runtime
 directories, including the ghostty-web compatibility alias, against HEAD. Commit
-intentional generated-asset changes before expecting this check to pass. It keeps
-an initialized submodule checkout intact. Module tidiness uses `go mod tidy -diff`
-and does not rewrite go.mod/go.sum.
+intentional generated-asset changes before expecting this check to pass. It also
+verifies npm registry signatures and ntwebterm's signed provenance
+(`task assets-provenance`), which needs network access. Module tidiness uses
+`go mod tidy -diff` and does not rewrite go.mod/go.sum.
 
 The task may install npm dependencies, regenerates embedded assets and `web/`, and
 replaces `dist/` during the package test. For cross-platform release archives, run
@@ -74,28 +69,24 @@ still need their release checks.
 ### Updating ntwebterm
 
 ```sh
-git -C third_party/ntwebterm fetch origin built
-git -C third_party/ntwebterm checkout --detach origin/built
-npm install --package-lock-only --ignore-scripts
+npm install --save-dev --save-exact ntwebterm@<version>
+task assets-provenance
 task build-serve-assets
 task build-npm
 task test
 ```
 
-Commit the submodule pointer, lockfile, and embedded assets together. The lockfile
-refresh picks up changes to the fork's npm dependencies. CI rebuilds the assets
-and checks that the committed copies match, and `task test` runs both Go and
-TypeScript tests.
+Commit `package.json`, the lockfile, and embedded assets together. CI rebuilds
+the assets and checks that the committed copies match, verifies the package's
+signed provenance, and `task test` runs both Go and TypeScript tests.
 
-The project's `.npmrc` uses `install-links=true` to install the prebuilt
-ntwebterm package without its development dependencies. Booba declares its
-own test tools, including Happy DOM. Run `npm ci` after changing the submodule
-checkout to refresh the installed copy; Task tracks the upstream distribution
-and does this automatically.
+`task assets-provenance` fails unless the pinned ntwebterm tarball carries
+Sigstore provenance from the fork's `publish` workflow on `main`; see
+"Provenance of the committed binaries" in [AGENTS.md](./AGENTS.md).
 
-Build tasks preserve an initialized submodule checkout so testing an unstaged
-dependency update does not reset it. After switching booba branches, run
-`git submodule update --init --recursive` to synchronize the pinned dependencies.
+To try an unreleased ntwebterm build, install a built local checkout without
+saving it: `npm install --no-save ../ntwebterm`, then `task build-serve-assets`.
+Do not commit assets produced this way; the provenance check rejects them.
 
 ## Building WASM Applications with booba
 

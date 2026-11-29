@@ -2,12 +2,25 @@
 
 ## [Unreleased]
 
+### Added
+
+- Verify ntwebterm provenance. CI and the release workflow run
+  `scripts/verify-ntwebterm-provenance.mjs` (`task assets-provenance`), which
+  checks npm registry signatures and requires the pinned tarball to carry
+  Sigstore provenance from the ntwebterm fork's `publish` workflow on `main`.
+- Sign build provenance attestations for release archives and the npm tarball.
+  Verify a download with
+  `gh attestation verify <file> --repo NimbleTerminal/booba`.
+
 ### Changed
 
-- Refresh ntwebterm to v0.6.1 (libghostty-vt 1.0.2), built commit `7c19e7f` from
-  source `b3685a3`. The libghostty-vt patch releases fix scrollback and shell
-  prompt redraws on resize, duplicate same-cell mouse motion reports, and loss
-  of soft wraps and prompt marks when rows move. No Terminal API changes.
+- Refresh ntwebterm to v0.6.1 (libghostty-vt 1.0.2). The libghostty-vt patch
+  releases fix scrollback and shell prompt redraws on resize, duplicate
+  same-cell mouse motion reports, and loss of soft wraps and prompt marks when
+  rows move. No Terminal API changes.
+- Consume ntwebterm as the signed `ntwebterm` npm release (exact version,
+  SHA-512 pinned in `package-lock.json`) instead of the `built` git submodule,
+  which is removed. A plain clone and `npm ci` now suffice.
 - Update Go dependencies, including Bubble Tea v2.2.0, bubbles v2.2.2,
   lipgloss v2.1.1, quic-go v0.66.0, webtransport-go v0.14.0, and pflag v1.1.0.
 - Move the Bubble Tea WASM fork pin from the `nm-wasm` branch to `nm-wasm-js`

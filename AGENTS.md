@@ -26,35 +26,37 @@ shipped with libghostty-vt (ntwebterm). These demos show how to wire
 ntwebterm's WASM-based terminal emulator to WebSocket and WebTransport
 backends using the Sip protocol.
 
-We vendor ntwebterm as a git submodule at `third_party/ntwebterm`,
-pinned to the prebuilt `built` branch of our long-term fork at
-`github.com/NimbleTerminal/ntwebterm`. That branch carries dist/ +
-ghostty-vt.wasm committed by the fork's CI, so booba doesn't run a
-zig/bun toolchain — `task build-serve-assets` just copies the prebuilt
+We consume ntwebterm as the signed `ntwebterm` npm release published by
+our long-term fork at `github.com/NimbleTerminal/ntwebterm`. It is an
+exact-version dev dependency, pinned by SHA-512 in `package-lock.json`.
+The package carries prebuilt dist/ + ghostty-vt.wasm, so booba doesn't run
+a zig/bun toolchain — `task build-serve-assets` just copies the prebuilt
 files into `serve/static/ntwebterm/`. We adapted the demo's terminal
 initialization patterns into our own TypeScript wrapper; the transport
 protocol (Sip-compatible binary framing, WebTransport, etc.) is entirely
 booba's own — the upstream demo uses raw strings over WebSocket.
 
 As ntwebterm evolves (new Terminal API, bug fixes, renderer
-improvements), we should periodically refresh the submodule pointer and
+improvements), we should periodically bump the pinned npm version and
 adjust our wrapper code for API changes.
 
 ### Upstream tracking
 
-- **Fork repo (consumed):** `github.com/NimbleTerminal/ntwebterm`,
-  branch `built` (auto-rebuilt daily at 07:00 UTC from
-  `main` source via the fork's `build-artifacts` workflow;
-  also `workflow_dispatch`-able).
+- **Fork repo (consumed):** `github.com/NimbleTerminal/ntwebterm`, as the
+  `ntwebterm` package on npmjs.com. Releases are built by the fork's
+  `build-artifacts` workflow on a `v*` tag and published with provenance by
+  its `publish` workflow. Only tagged releases are consumable; to try an
+  unreleased build locally, `npm install --no-save ../ntwebterm` against a
+  built checkout.
 - **Source branch:** `main` — NimbleTerminal’s browser layer, descended from Coder’s wrapper.
 - **Coder upstream:** `github.com/coder/ghostty-web`. Parity checks for
   the Terminal API surface are manual.
-- **Last fork API parity check:** 2026-11-29 (`7c19e7f`, built from `b3685a3`; ntwebterm v0.6.1 / libghostty-vt 1.0.2)
+- **Last fork API parity check:** 2026-11-29 (ntwebterm v0.6.1 from npm, tag `9d52270`; libghostty-vt 1.0.2)
 - **Last coder upstream API parity check:** 2026-04-15
 
 ### What comes from upstream
 
-#### Pre-built ntwebterm distribution (vendored via submodule)
+#### Pre-built ntwebterm distribution (from the npm package)
 
 | File | Description |
 |------|-------------|
@@ -62,8 +64,8 @@ adjust our wrapper code for API changes.
 | `serve/static/ntwebterm/ghostty-vt.wasm` | WASM binary for VT100 parsing |
 | `serve/static/ntwebterm/__vite-*.js` | Runtime chunks imported by the ESM bundle |
 
-These are copies of the browser runtime files in `third_party/ntwebterm/dist/` from the
-`built` submodule pointer; we commit them so
+These are copies of the browser runtime files in `node_modules/ntwebterm/dist/` from the
+pinned npm release; we commit them so
 `go install .../cmd/booba` works without a JS toolchain.
 `scripts/copy-ntwebterm-assets.mjs` copies only `.js` and `.wasm` files and
 prunes obsolete copies. The UMD/CJS bundle, declarations, and source maps are
@@ -73,10 +75,32 @@ packages the pinned runtime and declarations under `dist/ntwebterm/`, rewriting
 self-contained imports. Source maps are omitted because imports are rewritten.
 Run `npm run test:package` to validate the tarball in an isolated consumer.
 
-To update: bump the submodule pointer (after triggering the fork's
-`build-artifacts` workflow if the latest source isn't yet built —
-otherwise wait for the daily run), then run `task build-serve-assets`
-to refresh the embedded copies. Commit pointer + statics together.
+To update: `npm install --save-dev --save-exact ntwebterm@<version>`, then
+run `task build-serve-assets` to refresh the embedded copies and
+`task assets-provenance` to verify the package. Commit `package.json`,
+`package-lock.json` and the statics together.
+
+#### Provenance of the committed binaries
+
+We commit compiled files we do not build, so three checks tie them to source:
+
+1. **Pinned bytes.** `package-lock.json` pins the ntwebterm tarball by
+   SHA-512; `npm ci` refuses anything else.
+2. **Signed by the fork's CI.** `scripts/verify-ntwebterm-provenance.mjs`
+   (`task assets-provenance`) runs `npm audit signatures` and then requires
+   ntwebterm to carry verified Sigstore provenance whose signing
+   certificate was issued to `NimbleTerminal/ntwebterm`'s
+   `.github/workflows/publish.yml` on `refs/heads/main`, on a GitHub-hosted
+   runner, for the pinned tarball. Needs npm >= 11.12.
+3. **Equal to the pin.** CI regenerates `serve/static/ntwebterm/` from the
+   installed package and fails on any difference (`task assets-check`).
+
+CI runs all three; the release workflow repeats 2 and 3 before GoReleaser.
+The provenance covers publication: the fork's publish workflow re-publishes
+the tarball its build workflow attached to the GitHub Release. Booba's own
+release archives and npm tarball are attested by
+`.github/workflows/release.yml`; verify a download with
+`gh attestation verify <file> --repo NimbleTerminal/booba`.
 
 #### Terminal initialization pattern (adapted from demo)
 
@@ -139,9 +163,8 @@ When upstream ntwebterm updates, check:
    onNotification, onProgress, onSemanticPrompt, onResizeRequest. Watch for new events upstream.
 
 5. **Build artifacts** — When `ntwebterm.js`, `ghostty-vt.wasm`, or
-   `ntwebterm.d.ts` change upstream, refresh by bumping the
-   `third_party/ntwebterm` submodule pointer to a new `built`
-   tip and running `task build-serve-assets`. Verify our TypeScript
+   `ntwebterm.d.ts` change upstream, refresh by bumping the pinned
+   `ntwebterm` npm version and running `task build-serve-assets`. Verify our TypeScript
    still compiles against the new types (`task build-assets`).
 
 6. **Renderer HUD API** — Booba re-exports `installRendererHud`, `parseRendererFromURL`,
