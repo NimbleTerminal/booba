@@ -1,5 +1,20 @@
 # `booba` CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- Refresh ntwebterm to v0.6.1 (libghostty-vt 1.0.2), built commit `7c19e7f` from
+  source `b3685a3`. The libghostty-vt patch releases fix scrollback and shell
+  prompt redraws on resize, duplicate same-cell mouse motion reports, and loss
+  of soft wraps and prompt marks when rows move. No Terminal API changes.
+- Update Go dependencies, including Bubble Tea v2.2.0, bubbles v2.2.2,
+  lipgloss v2.1.1, quic-go v0.66.0, webtransport-go v0.14.0, and pflag v1.1.0.
+- Move the Bubble Tea WASM fork pin from the `nm-wasm` branch to `nm-wasm-js`
+  at `23be5791808c`: upstream v2.2.0 plus a single commit of `js/wasm` platform
+  stubs. Consumers building for the browser must update the `replace`
+  directive in their own `go.mod` to match.
+
 ## [0.13.0] - 2026-11-12
 
 ### Added

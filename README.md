@@ -40,7 +40,7 @@ See [the migration checklist](docs/MIGRATION.md) for release readiness.
 **Go** (server-side library and CLI tools):
 
 ```sh
-go mod edit -replace=charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@v2.0.0-20261020122444-536722b0bdb6
+go mod edit -replace=charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@v2.0.0-20261126145951-23be5791808c
 go get nimbleterminal.dev/booba@v0.12.0
 ```
 
@@ -156,10 +156,10 @@ func main() {
 }
 ```
 
-Build and run natively with `go run ./cmd/myapp`. Building for the browser needs one extra step: booba depends on a [patched BubbleTea fork](https://github.com/neomantra/bubbletea/tree/nm-wasm) that adds `GOOS=js` support (not yet merged upstream), and Go `replace` directives don't propagate to consumers — so add the replace to *your* module's `go.mod` first:
+Build and run natively with `go run ./cmd/myapp`. Building for the browser needs one extra step: booba depends on a [patched BubbleTea fork](https://github.com/neomantra/bubbletea/tree/nm-wasm-js) that adds `GOOS=js` support (not yet merged upstream), and Go `replace` directives don't propagate to consumers — so add the replace to *your* module's `go.mod` first:
 
 ```sh
-go mod edit -replace charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@nm-wasm
+go mod edit -replace charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@nm-wasm-js
 go mod tidy
 ```
 

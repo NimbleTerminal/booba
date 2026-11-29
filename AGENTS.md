@@ -49,7 +49,7 @@ adjust our wrapper code for API changes.
 - **Source branch:** `main` — NimbleTerminal’s browser layer, descended from Coder’s wrapper.
 - **Coder upstream:** `github.com/coder/ghostty-web`. Parity checks for
   the Terminal API surface are manual.
-- **Last fork API parity check:** 2026-11-11 (`054cb43`, built from `ee332c9`; ntwebterm v0.6.0 / libghostty-vt 1.0.0)
+- **Last fork API parity check:** 2026-11-29 (`7c19e7f`, built from `b3685a3`; ntwebterm v0.6.1 / libghostty-vt 1.0.2)
 - **Last coder upstream API parity check:** 2026-04-15
 
 ### What comes from upstream

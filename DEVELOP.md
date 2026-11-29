@@ -2,22 +2,22 @@
 
 ## BubbleTea Integration
 
-booba uses a patched version of BubbleTea with WebAssembly support. The patched fork is at [neomantra/bubbletea:nm-wasm](https://github.com/neomantra/bubbletea/tree/nm-wasm) and is pinned by pseudo-version via a `replace` directive in `go.mod`:
+booba uses a patched version of BubbleTea with WebAssembly support. The patched fork is at [neomantra/bubbletea:nm-wasm-js](https://github.com/neomantra/bubbletea/tree/nm-wasm-js) and is pinned by pseudo-version via a `replace` directive in `go.mod`:
 
 ```
-replace charm.land/bubbletea/v2 => github.com/neomantra/bubbletea/v2 v2.0.0-20261020122444-536722b0bdb6
+replace charm.land/bubbletea/v2 => github.com/neomantra/bubbletea/v2 v2.0.0-20261126145951-23be5791808c
 ```
 
 This means:
 - Contributors need no special setup — a plain clone builds; Go fetches the fork like any other module
 - **Consumers of booba must copy this replace directive into their own `go.mod`** to build for WASM — Go replace directives do not propagate to downstream modules (see the README's browser-embedding section for the consumer-facing instructions and troubleshooting)
 
-The patches add `js && wasm` (and `wasip1`) build-tagged implementations of signal handling, TTY initialization, and termios that aren't in upstream BubbleTea yet. Once merged upstream, the replace directive can be removed.
+The branch is upstream BubbleTea plus one commit adding `js && wasm` build-tagged stubs for signal handling and TTY initialization that aren't in upstream yet (upstream already covers `wasip1`). Once merged upstream, the replace directive can be removed.
 
 To bump the pin to the fork branch tip:
 
 ```sh
-go mod edit -replace charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@nm-wasm
+go mod edit -replace charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@nm-wasm-js
 go mod tidy
 ```
 
