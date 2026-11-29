@@ -1,6 +1,6 @@
 # `booba` CHANGELOG
 
-## [Unreleased]
+## [0.13.1] - 2026-11-29
 
 ### Added
 
