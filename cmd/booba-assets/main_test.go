@@ -14,7 +14,7 @@ func TestRunCopiesViteChunks(t *testing.T) {
 	}
 
 	// Existing assets present
-	for _, name := range []string{"ntwebterm/ntwebterm.js", "ntwebterm/ghostty-vt.wasm", "ghostty-web/ghostty-web.js", "ghostty-web/ghostty-vt.wasm"} {
+	for _, name := range []string{"ntwebterm/ntwebterm.js", "ntwebterm/ghostty-vt.wasm", "ntwebterm/THIRD-PARTY-NOTICES.txt", "ghostty-web/ghostty-web.js", "ghostty-web/ghostty-vt.wasm"} {
 		if _, err := os.Stat(filepath.Join(out, name)); err != nil {
 			t.Errorf("missing %s: %v", name, err)
 		}

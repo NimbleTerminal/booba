@@ -78,13 +78,7 @@ tasks:
       # Direct commands bypass Task timestamps.
       - npm run build:embed
       - node scripts/copy-ntwebterm-assets.mjs
-      - |
-        changes=$(git status --porcelain --untracked-files=all -- serve/static/booba serve/static/ntwebterm serve/static/ghostty-web)
-        if [ -n "$changes" ]; then
-          printf '%s\n' "$changes"
-          echo 'Embedded assets differ from HEAD; review and commit regenerated assets.' >&2
-          exit 1
-        fi
+      - sh scripts/check-embedded-assets.sh
 
   assets-provenance:
     desc: 'Verify npm signatures and that ntwebterm carries provenance from its publish workflow (needs network)'
@@ -205,6 +199,8 @@ tasks:
       - node scripts/copy-ntwebterm-assets.mjs
     sources:
       - scripts/copy-ntwebterm-assets.mjs
+      - scripts/ntwebterm-licenses.mjs
+      - etc/licenses/ghostty.txt
       - package-lock.json
     generates:
       - serve/static/ghostty-web/ghostty-web.js
@@ -212,6 +208,7 @@ tasks:
       - serve/static/ntwebterm/ntwebterm.js
       - serve/static/ntwebterm/__vite-*.js
       - serve/static/ntwebterm/ghostty-vt.wasm
+      - serve/static/ntwebterm/THIRD-PARTY-NOTICES.txt
 
   clean:
     desc: 'Clean commands'

@@ -195,16 +195,9 @@ func copyEmbedded(subdir, dstDir string, keep func(name string) bool) (int, erro
 
 func isJS(name string) bool { return strings.HasSuffix(name, ".js") }
 
-// isBrowserAsset keeps the runtime .js and .wasm files, skipping type
-// definitions, source maps, and the UMD bundle.
+// isBrowserAsset selects the runtime and the notices distributed with it.
 func isBrowserAsset(name string) bool {
-	if strings.HasSuffix(name, ".d.ts") ||
-		strings.HasSuffix(name, ".d.ts.map") ||
-		strings.HasSuffix(name, ".js.map") ||
-		strings.HasSuffix(name, ".cjs") {
-		return false
-	}
-	return strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".wasm")
+	return name == "THIRD-PARTY-NOTICES.txt" || strings.HasSuffix(name, ".js") || strings.HasSuffix(name, ".wasm")
 }
 
 func toolchainEnv(toolchain, name string) (string, error) {

@@ -11,7 +11,7 @@ import (
 	assets "nimbleterminal.dev/booba/serve/static"
 )
 
-func TestEmbeddedAssetsContainOnlyRuntimeFiles(t *testing.T) {
+func TestEmbeddedAssetsContainOnlyRuntimeFilesAndNotices(t *testing.T) {
 	serverAssets, err := fs.Sub(staticFiles, "static")
 	if err != nil {
 		t.Fatal(err)
@@ -22,7 +22,7 @@ func TestEmbeddedAssetsContainOnlyRuntimeFiles(t *testing.T) {
 				if err != nil {
 					return err
 				}
-				if !entry.IsDir() && name != "index.html" && path.Ext(name) != ".js" && path.Ext(name) != ".wasm" {
+				if !entry.IsDir() && name != "index.html" && name != "ntwebterm/THIRD-PARTY-NOTICES.txt" && path.Ext(name) != ".js" && path.Ext(name) != ".wasm" {
 					t.Errorf("non-runtime asset embedded: %s", name)
 				}
 				return nil
@@ -42,6 +42,7 @@ func TestEmbeddedStaticAssetsPresent(t *testing.T) {
 		"static/booba/booba.js",
 		"static/ntwebterm/ntwebterm.js",
 		"static/ntwebterm/ghostty-vt.wasm",
+		"static/ntwebterm/THIRD-PARTY-NOTICES.txt",
 	}
 
 	for _, name := range required {

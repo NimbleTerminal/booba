@@ -22,9 +22,9 @@ serve/static/booba/*.d.ts
 serve/static/booba/*.d.ts.map
 serve/static/booba/*.js.map
 serve/static/ntwebterm/*
-!serve/static/ntwebterm/ntwebterm.js
-!serve/static/ntwebterm/ghostty-vt.wasm
-!serve/static/ntwebterm/__vite-*.js
+!serve/static/ntwebterm/*.js
+!serve/static/ntwebterm/*.wasm
+!serve/static/ntwebterm/THIRD-PARTY-NOTICES.txt
 
 # git worktrees
 .worktrees/

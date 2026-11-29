@@ -67,7 +67,7 @@ adjust our wrapper code for API changes.
 These are copies of the browser runtime files in `node_modules/ntwebterm/dist/` from the
 pinned npm release; we commit them so
 `go install .../cmd/booba` works without a JS toolchain.
-`scripts/copy-ntwebterm-assets.mjs` copies only `.js` and `.wasm` files and
+`scripts/copy-ntwebterm-assets.mjs` copies the runtime `.js` and `.wasm` files, writes their `THIRD-PARTY-NOTICES.txt`, and
 prunes obsolete copies. The UMD/CJS bundle, declarations, and source maps are
 not embedded. TypeScript resolves upstream declarations through the installed
 ntwebterm development package. `npm run build` emits booba's declarations and

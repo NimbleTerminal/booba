@@ -59,6 +59,8 @@ archives:
       {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
     files:
       - LICENSE.txt
+      - src: serve/static/ntwebterm/THIRD-PARTY-NOTICES.txt
+        strip_parent: true
       - README.md
 
 checksum:

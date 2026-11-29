@@ -45,7 +45,7 @@ jobs:
       - name: Verify embedded ntwebterm matches the pinned package
         run: |
           node scripts/copy-ntwebterm-assets.mjs
-          git diff --exit-code -- serve/static/ntwebterm serve/static/ghostty-web
+          sh scripts/check-embedded-assets.sh
 
       - name: GoReleaser
         uses: goreleaser/goreleaser-action@v7
@@ -107,7 +107,7 @@ jobs:
         run: |
           mkdir -p npm-release
           npm pack --pack-destination npm-release
-          echo "tarball=$(ls npm-release/*.tgz)" >> "$GITHUB_OUTPUT"
+          echo "tarball=./npm-release/nimbleterminal-booba-${GITHUB_REF_NAME#v}.tgz" >> "$GITHUB_OUTPUT"
 
       - name: Attest npm tarball
         uses: actions/attest-build-provenance@v4

@@ -33,7 +33,7 @@ automatically if it is not already installed.
 
 Booba consumes [`ntwebterm`](https://github.com/NimbleTerminal/ntwebterm) as a signed npm release, pinned to an exact version in `package.json` and by SHA-512 in `package-lock.json`. A plain clone plus `npm ci` (which the build tasks run for you) is all the setup needed.
 
-The package ships the prebuilt `dist/` (wasm + JS + .d.ts). `task build` copies only the browser runtime `.js` and `.wasm` files into `serve/static/ntwebterm/`, runs the booba TypeScript embed, and produces `bin/booba` — no `bun` or `zig` toolchain needed locally. The copy script prunes obsolete chunks and non-runtime artifacts. Upstream declarations remain available through the installed npm package.
+The package ships the prebuilt `dist/` (wasm + JS + .d.ts). `task build` copies the browser runtime `.js` and `.wasm` files and writes their combined `THIRD-PARTY-NOTICES.txt` into `serve/static/ntwebterm/`, runs the booba TypeScript embed, and produces `bin/booba` — no `bun` or `zig` toolchain needed locally. The copy script prunes obsolete chunks and non-runtime artifacts. Upstream declarations remain available through the installed npm package.
 
 The embedded `serve/static/booba/*.js` and `serve/static/ntwebterm/*` files are committed so Go builds need no JS toolchain. They're refreshed by bumping the pinned `ntwebterm` version and re-running `task build-serve-assets` locally before committing.
 

@@ -37,7 +37,7 @@ jobs:
           task build-serve-assets
 
       - name: Verify committed assets
-        run: git diff --exit-code -- serve/static/booba serve/static/ntwebterm
+        run: sh scripts/check-embedded-assets.sh
 
       # The step above proves the committed files equal the pinned npm
       # package. This one verifies npm registry signatures and requires that

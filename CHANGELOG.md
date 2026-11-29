@@ -11,6 +11,10 @@
 - Sign build provenance attestations for release archives and the npm tarball.
   Verify a download with
   `gh attestation verify <file> --repo NimbleTerminal/booba`.
+- Distribute the embedded runtime's license notices. A combined
+  `THIRD-PARTY-NOTICES.txt` for ntwebterm, Ghostty, and the libraries bundled
+  in the runtime is embedded in the Go binaries, copied by `booba-assets`, and
+  included in release archives.
 
 ### Changed
 

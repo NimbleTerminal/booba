@@ -16,5 +16,5 @@ import "embed"
 // Directory patterns would also embed leftover declarations, maps, and CJS
 // bundles from older builds.
 //
-//go:embed ghostty-web/*.js ghostty-web/*.wasm booba/*.js ntwebterm/*.js ntwebterm/*.wasm index.html
+//go:embed ghostty-web/*.js ghostty-web/*.wasm booba/*.js ntwebterm/*.js ntwebterm/*.wasm ntwebterm/THIRD-PARTY-NOTICES.txt index.html
 var FS embed.FS
