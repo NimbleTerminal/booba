@@ -1,4 +1,4 @@
-import { init, Terminal, FitAddon } from 'ntwebterm';
+import { init, Terminal, FitAddon } from '@nimbleterminal/ntwebterm';
 import { BoobaAdapter, BoobaConnectionState, BoobaWasmAdapter } from './adapter.js';
 import { BoobaProtocolAdapter, type WebSocketAdapterCallbacks } from './websocket_adapter.js';
 import { BoobaAutoAdapter } from './auto_adapter.js';
@@ -26,7 +26,7 @@ import type {
 import { applyThemeProperties } from './theme_properties.js';
 import { TouchInput } from './touch_input.js';
 
-import type { ITerminalOptions } from 'ntwebterm';
+import type { ITerminalOptions } from '@nimbleterminal/ntwebterm';
 
 export interface BoobaTerminalOptions {
     fontSize?: ITerminalOptions['fontSize'];
@@ -812,7 +812,7 @@ export {
     Mods,
     forwardNotificationsToBrowser,
     writeTextToClipboard,
-} from 'ntwebterm';
+} from '@nimbleterminal/ntwebterm';
 
 // Deprecated aliases for source compatibility
 import type { RendererHudOptions, RendererBackend as _RendererBackend } from './types.js';

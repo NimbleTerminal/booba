@@ -1,14 +1,14 @@
 /**
- * Shared stand-in for the `ntwebterm` module in BoobaTerminal tests.
+ * Shared stand-in for the `@nimbleterminal/ntwebterm` module in BoobaTerminal tests.
  *
- *     vi.mock('ntwebterm', () => import('./testing/ntwebterm_mock.js'));
+ *     vi.mock('@nimbleterminal/ntwebterm', () => import('./testing/ntwebterm_mock.js'));
  *
  * Every runtime export booba's sources import or re-export from ntwebterm must
  * appear here; add new ones in this file only. The Terminal is the minimum
  * init() needs: no canvas, no renderer, no mouse tracking. A suite that needs
  * more extends it in its own factory:
  *
- *     vi.mock('ntwebterm', async () => {
+ *     vi.mock('@nimbleterminal/ntwebterm', async () => {
  *         const mock = await import('./testing/ntwebterm_mock.js');
  *         return { ...mock, Terminal: class extends mock.Terminal { ... } };
  *     });
@@ -16,7 +16,7 @@
  * Excluded from the build; `npm test` type-checks it via tsconfig.test.json.
  */
 import { vi } from 'vitest';
-import type { Terminal as RealTerminal } from 'ntwebterm';
+import type { Terminal as RealTerminal } from '@nimbleterminal/ntwebterm';
 
 /** Every event the real Terminal exposes, so an upstream addition or rename fails the type check. */
 type TerminalEvents = Record<Extract<keyof RealTerminal, `on${string}`>, unknown>;

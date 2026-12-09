@@ -26,7 +26,7 @@ shipped with libghostty-vt (ntwebterm). These demos show how to wire
 ntwebterm's WASM-based terminal emulator to WebSocket and WebTransport
 backends using the Sip protocol.
 
-We consume ntwebterm as the signed `ntwebterm` npm release published by
+We consume ntwebterm as the signed `@nimbleterminal/ntwebterm` npm release published by
 our long-term fork at `github.com/NimbleTerminal/ntwebterm`. It is an
 exact-version dev dependency, pinned by SHA-512 in `package-lock.json`.
 The package carries prebuilt dist/ + ghostty-vt.wasm, so booba doesn't run
@@ -43,7 +43,7 @@ adjust our wrapper code for API changes.
 ### Upstream tracking
 
 - **Fork repo (consumed):** `github.com/NimbleTerminal/ntwebterm`, as the
-  `ntwebterm` package on npmjs.com. Releases are built by the fork's
+  `@nimbleterminal/ntwebterm` package on npmjs.com. Releases are built by the fork's
   `build-artifacts` workflow on a `v*` tag and published with provenance by
   its `publish` workflow. Only tagged releases are consumable; to try an
   unreleased build locally, `npm install --no-save ../ntwebterm` against a
@@ -51,7 +51,7 @@ adjust our wrapper code for API changes.
 - **Source branch:** `main` — NimbleTerminal’s browser layer, descended from Coder’s wrapper.
 - **Coder upstream:** `github.com/coder/ghostty-web`. Parity checks for
   the Terminal API surface are manual.
-- **Last fork API parity check:** 2026-11-29 (ntwebterm v0.6.1 from npm, tag `9d52270`; libghostty-vt 1.0.2)
+- **Last fork API parity check:** 2026-12-11 (`@nimbleterminal/ntwebterm` v0.6.2 from npm, tag `f734bdd`; libghostty-vt 1.0.2; API unchanged from v0.6.1)
 - **Last coder upstream API parity check:** 2026-04-15
 
 ### What comes from upstream
@@ -64,7 +64,7 @@ adjust our wrapper code for API changes.
 | `serve/static/ntwebterm/ghostty-vt.wasm` | WASM binary for VT100 parsing |
 | `serve/static/ntwebterm/__vite-*.js` | Runtime chunks imported by the ESM bundle |
 
-These are copies of the browser runtime files in `node_modules/ntwebterm/dist/` from the
+These are copies of the browser runtime files in `node_modules/@nimbleterminal/ntwebterm/dist/` from the
 pinned npm release; we commit them so
 `go install .../cmd/booba` works without a JS toolchain.
 `scripts/copy-ntwebterm-assets.mjs` copies the runtime `.js` and `.wasm` files, writes their `THIRD-PARTY-NOTICES.txt`, and
@@ -75,7 +75,7 @@ packages the pinned runtime and declarations under `dist/ntwebterm/`, rewriting
 self-contained imports. Source maps are omitted because imports are rewritten.
 Run `npm run test:package` to validate the tarball in an isolated consumer.
 
-To update: `npm install --save-dev --save-exact ntwebterm@<version>`, then
+To update: `npm install --save-dev --save-exact @nimbleterminal/ntwebterm@<version>`, then
 run `task build-serve-assets` to refresh the embedded copies and
 `task assets-provenance` to verify the package. Commit `package.json`,
 `package-lock.json` and the statics together.
@@ -164,7 +164,7 @@ When upstream ntwebterm updates, check:
 
 5. **Build artifacts** — When `ntwebterm.js`, `ghostty-vt.wasm`, or
    `ntwebterm.d.ts` change upstream, refresh by bumping the pinned
-   `ntwebterm` npm version and running `task build-serve-assets`. Verify our TypeScript
+   `@nimbleterminal/ntwebterm` npm version and running `task build-serve-assets`. Verify our TypeScript
    still compiles against the new types (`task build-assets`).
 
 6. **Renderer HUD API** — Booba re-exports `installRendererHud`, `parseRendererFromURL`,

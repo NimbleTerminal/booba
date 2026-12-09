@@ -14,7 +14,7 @@ npm install @nimbleterminal/booba
 Vite chunks, declarations, WASM, and license notices into `dist/ntwebterm/`.
 Both JS and declaration imports are rewritten to relative paths. The only published
 dependency is `@webgpu/types`, needed by the renderer declarations. The pinned
-`ntwebterm` dependency is development-only. Consumers do not need Bun, Zig, or a
+`@nimbleterminal/ntwebterm` dependency is development-only. Consumers do not need Bun, Zig, or a
 separate ntwebterm install.
 
 The package is ESM and browser-oriented; import from `@nimbleterminal/booba`.

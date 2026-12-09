@@ -16,7 +16,7 @@ try {
     writeFileSync(join(consumer, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
     run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', `./nimbleterminal-booba-${version}.tgz`]);
     const installed = JSON.parse(readFileSync(join(consumer, 'node_modules/@nimbleterminal/booba/package.json'), 'utf8'));
-    assert.equal(installed.dependencies?.ntwebterm, undefined);
+    assert.equal(installed.dependencies?.['@nimbleterminal/ntwebterm'], undefined);
     writeFileSync(join(consumer, 'check.ts'), `
 import { BoobaTerminal, installRendererHud, type RendererBackend, type BoobaTerminalOptions } from '@nimbleterminal/booba';
 const renderer: RendererBackend = 'canvas2d';

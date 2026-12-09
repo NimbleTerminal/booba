@@ -18,7 +18,7 @@
   ],
   "scripts": {
     "build": "node scripts/build-npm.mjs",
-    "build:embed": "tsc -p tsconfig.embed.json && sed -i.bak -e \"s|from 'ntwebterm'|from '../ntwebterm/ntwebterm.js'|\" serve/static/booba/*.js && rm serve/static/booba/*.js.bak",
+    "build:embed": "tsc -p tsconfig.embed.json && sed -i.bak -e \"s|from '@nimbleterminal/ntwebterm'|from '../ntwebterm/ntwebterm.js'|\" serve/static/booba/*.js && rm serve/static/booba/*.js.bak",
     "test": "tsc -p tsconfig.test.json && vitest run",
     "test:watch": "vitest",
     "prepack": "npm run build",
@@ -33,8 +33,8 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "@nimbleterminal/ntwebterm": "0.6.2",
     "happy-dom": "^21.0.4",
-    "ntwebterm": "0.6.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.0"
   },

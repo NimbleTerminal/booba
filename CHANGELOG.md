@@ -16,6 +16,9 @@
   the `replace` directive for the `neomantra/bubbletea` fork. Consumers should
   remove that `replace` from their own `go.mod`. Version-suffixed
   `go install nimbleterminal.dev/booba/cmd/...@version` now works.
+- Consume ntwebterm under its new npm name, `@nimbleterminal/ntwebterm`
+  (v0.6.2). The engine and API are unchanged from v0.6.1; only the package
+  name moved into the NimbleTerminal npm organization.
 - Update Go dependencies, including ultraviolet, coder/websocket v1.8.16, and
   golang.org/x/term v0.49.0.
 - `package.json` no longer sets `publishConfig.registry`; the release workflow

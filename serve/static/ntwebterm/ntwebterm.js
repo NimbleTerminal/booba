@@ -15481,12 +15481,12 @@ function Te() {
     throw new Error(
       `ntwebterm not initialized. Call init() before creating Terminal instances.
 Example:
-  import { init, Terminal } from "ntwebterm";
+  import { init, Terminal } from "@nimbleterminal/ntwebterm";
   await init();
   const term = new Terminal();
 
 For tests, pass a Ghostty instance directly:
-  import { Ghostty, Terminal } from "ntwebterm";
+  import { Ghostty, Terminal } from "@nimbleterminal/ntwebterm";
   const ghostty = await Ghostty.load();
   const term = new Terminal({ ghostty });`
     );

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import type { BoobaAdapter, BoobaConnectionState } from './adapter.js';
-vi.mock('ntwebterm', () => import('./testing/ntwebterm_mock.js'));
+vi.mock('@nimbleterminal/ntwebterm', () => import('./testing/ntwebterm_mock.js'));
 import { BoobaTerminal, type BoobaTerminalOptions } from './booba.js';
 
 // ntwebterm handles OSC 52 natively under `clipboardWrite`; booba resolves the

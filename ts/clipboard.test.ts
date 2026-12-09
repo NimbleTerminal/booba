@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-vi.mock('ntwebterm', () => import('./testing/ntwebterm_mock.js'));
-import { writeTextToClipboard } from 'ntwebterm';
+vi.mock('@nimbleterminal/ntwebterm', () => import('./testing/ntwebterm_mock.js'));
+import { writeTextToClipboard } from '@nimbleterminal/ntwebterm';
 import { OSC52Scanner } from './clipboard.js';
 
 // The scanner copies through ntwebterm's writeTextToClipboard.

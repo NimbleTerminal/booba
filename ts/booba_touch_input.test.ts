@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-vi.mock('ntwebterm', async () => {
+vi.mock('@nimbleterminal/ntwebterm', async () => {
     const mock = await import('./testing/ntwebterm_mock.js');
     // Touch gestures need a canvas to hit, cell metrics, and mouse tracking on.
     class Terminal extends mock.Terminal {

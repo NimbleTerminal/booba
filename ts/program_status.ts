@@ -1,4 +1,4 @@
-import type { ProgramStatusReport } from 'ntwebterm';
+import type { ProgramStatusReport } from '@nimbleterminal/ntwebterm';
 
 export type { ProgramStatusReport };
 

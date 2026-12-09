@@ -6,7 +6,7 @@ import { runtimeLicenseFiles } from './ntwebterm-licenses.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = new URL('../dist/', import.meta.url);
-const upstream = new URL('../node_modules/ntwebterm/', import.meta.url);
+const upstream = new URL('../node_modules/@nimbleterminal/ntwebterm/', import.meta.url);
 rmSync(dist, { recursive: true, force: true });
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--sourceMap', 'false', '--declarationMap', 'false'], { cwd: root, stdio: 'inherit' });
 
@@ -14,7 +14,7 @@ execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '--sourceMap'
 for (const name of readdirSync(dist)) {
     if (!name.endsWith('.js') && !name.endsWith('.d.ts')) continue;
     const path = new URL(name, dist);
-    const text = readFileSync(path, 'utf8').replace(/(['"])ntwebterm\1/g, "'./ntwebterm/ntwebterm.js'");
+    const text = readFileSync(path, 'utf8').replace(/(['"])@nimbleterminal\/ntwebterm\1/g, "'./ntwebterm/ntwebterm.js'");
     writeFileSync(path, text);
 }
 const vendor = new URL('ntwebterm/', dist);
@@ -31,7 +31,7 @@ for (const [name, source] of runtimeLicenseFiles) {
     mkdirSync(new URL('.', target), { recursive: true });
     copyFileSync(source, target);
 }
-const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8')).packages['node_modules/ntwebterm'];
+const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8')).packages['node_modules/@nimbleterminal/ntwebterm'];
 writeFileSync(new URL('NOTICE.txt', vendor),
     `ntwebterm ${JSON.parse(readFileSync(new URL('package.json', upstream), 'utf8')).version}\n` +
     'Source: https://github.com/NimbleTerminal/ntwebterm\n' +

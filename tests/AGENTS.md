@@ -109,5 +109,5 @@ backend. Without all three a screenshot isn't reproducible:
 
 ```sh
 git rev-parse --abbrev-ref HEAD
-grep -m1 '"version"' node_modules/ntwebterm/package.json
+grep -m1 '"version"' node_modules/@nimbleterminal/ntwebterm/package.json
 ```

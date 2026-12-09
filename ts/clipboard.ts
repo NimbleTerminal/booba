@@ -14,7 +14,7 @@
  * The base64 payload is UTF-8 text.
  */
 
-import { writeTextToClipboard } from 'ntwebterm';
+import { writeTextToClipboard } from '@nimbleterminal/ntwebterm';
 
 const OSC_START = '\x1b]52;';
 const ST_BEL = '\x07';

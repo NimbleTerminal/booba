@@ -37,7 +37,13 @@ const fail = message => {
 
 let report;
 try {
-    report = JSON.parse(execFileSync('npm', ['audit', 'signatures', '--json', '--include-attestations'], {
+    report = JSON.parse(execFileSync('npm', [
+        'audit', 'signatures', '--json', '--include-attestations',
+        // A user or CI npmrc may route the @nimbleterminal scope elsewhere,
+        // such as the GitHub Packages mirror. The pin is the npmjs.com
+        // tarball, so its signatures must be checked there.
+        '--@nimbleterminal:registry=https://registry.npmjs.org',
+    ], {
         cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'],
     }));
 } catch (error) {
@@ -49,19 +55,19 @@ if (report.invalid?.length || report.missing?.length) {
 }
 
 const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
-const pinned = lock.packages?.['node_modules/ntwebterm'];
+const pinned = lock.packages?.['node_modules/@nimbleterminal/ntwebterm'];
 if (!pinned?.integrity?.startsWith('sha512-') || !pinned.resolved?.startsWith('https://registry.npmjs.org/')) {
-    fail('package-lock.json must pin ntwebterm to a registry.npmjs.org tarball with a sha512 integrity');
+    fail('package-lock.json must pin @nimbleterminal/ntwebterm to a registry.npmjs.org tarball with a sha512 integrity');
 }
 const pinnedSha512 = Buffer.from(pinned.integrity.slice('sha512-'.length), 'base64').toString('hex');
 
 if (!Array.isArray(report.verified)) {
     fail('npm did not report attestation details; npm >= 11.12 is required');
 }
-const entry = report.verified.find(pkg => pkg.name === 'ntwebterm' && pkg.version === pinned.version);
-if (!entry) fail(`ntwebterm@${pinned.version} has no verified attestation`);
+const entry = report.verified.find(pkg => pkg.name === '@nimbleterminal/ntwebterm' && pkg.version === pinned.version);
+if (!entry) fail(`@nimbleterminal/ntwebterm@${pinned.version} has no verified attestation`);
 const bundle = (entry.attestationBundles ?? []).find(item => item.predicateType === SLSA);
-if (!bundle) fail(`ntwebterm@${pinned.version} has no SLSA provenance attestation`);
+if (!bundle) fail(`@nimbleterminal/ntwebterm@${pinned.version} has no SLSA provenance attestation`);
 
 const material = bundle.bundle.verificationMaterial ?? {};
 const rawCertificate = (material.certificate ?? material.x509CertificateChain?.certificates?.[0])?.rawBytes;
@@ -85,5 +91,5 @@ if (!statement.subject?.some(subject => subject.digest?.sha512 === pinnedSha512)
 }
 
 const commit = statement.predicate.buildDefinition.resolvedDependencies?.[0]?.digest?.gitCommit;
-console.log(`ok    ntwebterm@${pinned.version} published by ${EXPECTED.repository.slice('https://github.com/'.length)} ${EXPECTED.path}@${commit ?? 'unknown'}`);
+console.log(`ok    @nimbleterminal/ntwebterm@${pinned.version} published by ${EXPECTED.repository.slice('https://github.com/'.length)} ${EXPECTED.path}@${commit ?? 'unknown'}`);
 console.log(`      ${report.verified.length} installed packages have verified attestations; all registry signatures verified`);

@@ -87,4 +87,4 @@ export type {
     AutomationWaitOptions,
     TerminalTraceEvent,
     KeyEvent,
-} from 'ntwebterm';
+} from '@nimbleterminal/ntwebterm';

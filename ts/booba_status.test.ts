@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { BoobaAdapter, BoobaConnectionState } from './adapter.js';
-vi.mock('ntwebterm', () => import('./testing/ntwebterm_mock.js'));
+vi.mock('@nimbleterminal/ntwebterm', () => import('./testing/ntwebterm_mock.js'));
 import { BoobaTerminal } from './booba.js';
 import { ACTION_MESSAGE_MARKER, actionStatusID } from './action_status.js';
 import type { ProgramStatusReport } from './program_status.js';

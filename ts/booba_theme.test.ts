@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('ntwebterm', () => import('./testing/ntwebterm_mock.js'));
+vi.mock('@nimbleterminal/ntwebterm', () => import('./testing/ntwebterm_mock.js'));
 import { BoobaTerminal, Key, KeyAction, Mods, type BoobaTerminalOptions, type KeyEvent } from './booba.js';
 
 describe('BoobaTerminal theme bridge', () => {

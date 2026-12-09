@@ -16,7 +16,7 @@ Booba consumes [`ntwebterm`](https://github.com/NimbleTerminal/ntwebterm) as a s
 
 The package ships the prebuilt `dist/` (wasm + JS + .d.ts). `task build` copies the browser runtime `.js` and `.wasm` files and writes their combined `THIRD-PARTY-NOTICES.txt` into `serve/static/ntwebterm/`, runs the booba TypeScript embed, and produces `bin/booba` — no `bun` or `zig` toolchain needed locally. The copy script prunes obsolete chunks and non-runtime artifacts. Upstream declarations remain available through the installed npm package.
 
-The embedded `serve/static/booba/*.js` and `serve/static/ntwebterm/*` files are committed so Go builds need no JS toolchain. They're refreshed by bumping the pinned `ntwebterm` version and re-running `task build-serve-assets` locally before committing.
+The embedded `serve/static/booba/*.js` and `serve/static/ntwebterm/*` files are committed so Go builds need no JS toolchain. They're refreshed by bumping the pinned `@nimbleterminal/ntwebterm` version and re-running `task build-serve-assets` locally before committing.
 
 The `serve/static` package (`serve/static/embed.go`) `go:embed`s these same files, so both the `serve` package and the `booba-assets` scaffolding tool ship them inside their binaries. Explicit `*.js` and `*.wasm` patterns include underscore-prefixed Vite chunks while excluding CJS bundles, declarations, and maps left over from older builds. The embed build emits JavaScript only; `npm run build` emits declarations and a self-contained ntwebterm distribution into `dist/` for npm consumers. Source maps are omitted because the packaging step rewrites imports. See [npm packaging and publication](docs/NPM.md).
 
@@ -50,7 +50,7 @@ still need their release checks.
 ### Updating ntwebterm
 
 ```sh
-npm install --save-dev --save-exact ntwebterm@<version>
+npm install --save-dev --save-exact @nimbleterminal/ntwebterm@<version>
 task assets-provenance
 task build-serve-assets
 task build-npm

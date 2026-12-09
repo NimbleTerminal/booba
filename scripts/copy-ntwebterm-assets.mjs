@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { runtimeLicenseFiles } from './ntwebterm-licenses.mjs';
 
 // The pinned ntwebterm release, installed from npm by `npm ci`.
-const source = new URL('../node_modules/ntwebterm/dist/', import.meta.url);
+const source = new URL('../node_modules/@nimbleterminal/ntwebterm/dist/', import.meta.url);
 const destination = new URL('../serve/static/ntwebterm/', import.meta.url);
 const runtimeFiles = readdirSync(source, { withFileTypes: true })
     .filter(entry => entry.isFile() && /\.(js|wasm)$/.test(entry.name))
