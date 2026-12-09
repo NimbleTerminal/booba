@@ -32,7 +32,7 @@ See it running at the [live demos](https://nimbleterminal.github.io/booba/): Bub
 
 ## Installation
 
-The vanity module lineage starts at v0.12.0 (publication pending). Earlier tags
+The vanity module lineage starts at v0.12.0. Earlier tags
 still declare the old module path. Historical release descriptions and assets
 remain at [NimbleMarkets/go-booba](https://github.com/NimbleMarkets/go-booba/releases).
 See [the migration checklist](docs/MIGRATION.md) for release readiness.
@@ -40,31 +40,25 @@ See [the migration checklist](docs/MIGRATION.md) for release readiness.
 **Go** (server-side library and CLI tools):
 
 ```sh
-go mod edit -replace=charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@v2.0.0-20261126145951-23be5791808c
-go get nimbleterminal.dev/booba@v0.12.0
+go get nimbleterminal.dev/booba@latest
+go install nimbleterminal.dev/booba/cmd/booba@latest
 ```
 
-The Bubble Tea replacement must also be present in consumer modules; dependency
-replacements do not propagate. For CLI installation, clone this repository,
-check out the release tag, and run:
+Booba builds against upstream Bubble Tea v2.3.0 or later, which supports
+`GOOS=js`. If your module still carries the old
+`replace charm.land/bubbletea/v2 => github.com/neomantra/bubbletea/v2` line,
+remove it.
+
+**npm** (TypeScript/JavaScript frontend):
 
 ```sh
-go install ./cmd/booba ./cmd/booba-assets ./cmd/booba-sip-client
+npm install @nimbleterminal/booba
 ```
 
-Version-suffixed `go install` rejects this replacement.
-
-**GitHub Packages** (TypeScript/JavaScript frontend; publication pending):
-
-First configure [scope routing and authentication](docs/NPM.md#installing-from-github-packages).
-
-```sh
-npm install @nimbleterminal/booba@0.12.0
-```
-
-The package includes ntwebterm and its WASM. npmjs.com distribution is deferred.
-See [npm distribution](docs/NPM.md) for registry setup and
-Go/TinyGo runtime responsibilities.
+The package includes ntwebterm and its WASM. Releases are published to
+npmjs.com with provenance and mirrored to GitHub Packages. See
+[npm distribution](docs/NPM.md) for registry details and Go/TinyGo runtime
+responsibilities.
 
 ## Built with
 
@@ -156,37 +150,27 @@ func main() {
 }
 ```
 
-Build and run natively with `go run ./cmd/myapp`. Building for the browser needs one extra step: booba depends on a [patched BubbleTea fork](https://github.com/neomantra/bubbletea/tree/nm-wasm-js) that adds `GOOS=js` support (not yet merged upstream), and Go `replace` directives don't propagate to consumers — so add the replace to *your* module's `go.mod` first:
-
-```sh
-go mod edit -replace charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@nm-wasm-js
-go mod tidy
-```
-
-For reproducible builds, prefer copying the exact pinned `replace` line from [booba's own `go.mod`](./go.mod) instead of the branch name. Once the patch lands upstream, this step goes away.
-
-Then build for the browser with:
+Build and run natively with `go run ./cmd/myapp`. Build for the browser with:
 
 ```sh
 GOOS=js GOARCH=wasm go build -o web/app.wasm ./cmd/myapp/
 ```
 
-> **Troubleshooting:** compile errors inside `charm.land/bubbletea/v2` such as `p.listenForResize undefined`, `undefined: suspendProcess`, or `p.initInput undefined` mean the replace directive is missing from your module — upstream BubbleTea has no `js/wasm` implementations of these.
+> **Troubleshooting:** compile errors inside `charm.land/bubbletea/v2` such as `p.listenForResize undefined`, `undefined: suspendProcess`, or `p.initInput undefined` mean your module resolves Bubble Tea older than v2.3.0, the first release with `js/wasm` support. Run `go get charm.land/bubbletea/v2@latest`.
 
 The compiled `app.wasm` needs supporting files alongside it. The `booba-assets` tool scaffolds a complete `web/` directory — Go's `wasm_exec.js` runtime shim, the `booba/` terminal wrapper, the `ntwebterm/` emulator assets, and a starter `index.html`:
 
 ```sh
-go get -tool nimbleterminal.dev/booba/cmd/booba-assets@v0.12.0
+go get -tool nimbleterminal.dev/booba/cmd/booba-assets@latest
 go tool booba-assets web/
 GOOS=js GOARCH=wasm go build -o web/app.wasm ./cmd/myapp/
 ```
 
-Run these commands in your application's Go module, with the BubbleTea replacement above.
+Run these commands in your application's Go module.
 The tool directive records the scaffolder as a project dependency; no booba source
-checkout is needed. `go run .../cmd/booba-assets@v0.12.0` and
-`go install .../cmd/booba-assets@v0.12.0` are rejected by Go because booba's
-module contains a `replace` directive. You can also use the `booba-assets`
-binary from the [release archives](https://github.com/NimbleTerminal/booba/releases).
+checkout is needed. `go run nimbleterminal.dev/booba/cmd/booba-assets@latest web/`
+also works, as does the `booba-assets` binary from the
+[release archives](https://github.com/NimbleTerminal/booba/releases).
 The binary embeds its browser assets; the runtime shim must come from the compiler
 used to build `app.wasm`. Standard Go is the default. For TinyGo or a custom shim:
 

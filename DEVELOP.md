@@ -2,26 +2,7 @@
 
 ## BubbleTea Integration
 
-booba uses a patched version of BubbleTea with WebAssembly support. The patched fork is at [neomantra/bubbletea:nm-wasm-js](https://github.com/neomantra/bubbletea/tree/nm-wasm-js) and is pinned by pseudo-version via a `replace` directive in `go.mod`:
-
-```
-replace charm.land/bubbletea/v2 => github.com/neomantra/bubbletea/v2 v2.0.0-20261126145951-23be5791808c
-```
-
-This means:
-- Contributors need no special setup — a plain clone builds; Go fetches the fork like any other module
-- **Consumers of booba must copy this replace directive into their own `go.mod`** to build for WASM — Go replace directives do not propagate to downstream modules (see the README's browser-embedding section for the consumer-facing instructions and troubleshooting)
-
-The branch is upstream BubbleTea plus one commit adding `js && wasm` build-tagged stubs for signal handling and TTY initialization that aren't in upstream yet (upstream already covers `wasip1`). Once merged upstream, the replace directive can be removed.
-
-To bump the pin to the fork branch tip:
-
-```sh
-go mod edit -replace charm.land/bubbletea/v2=github.com/neomantra/bubbletea/v2@nm-wasm-js
-go mod tidy
-```
-
-then commit `go.mod` and `go.sum` — `go mod tidy` resolves the branch name back to a pinned pseudo-version.
+booba builds against upstream Bubble Tea (`charm.land/bubbletea/v2`), v2.3.0 or later. That release added `GOOS=js` and WASI support, so `go.mod` no longer carries a `replace` directive for the `neomantra/bubbletea` fork, and consumers need none either. Versions of booba up to v0.13.1 required the fork.
 
 ## Building from Source
 
@@ -44,7 +25,7 @@ The `serve/static` package (`serve/static/embed.go`) `go:embed`s these same file
 Run `task ci` before pushing. Install Go, Node/npm (CI uses Node 24), Task,
 golangci-lint v2.15.0, actionlint, and GoReleaser v2 first. The task uses the Go
 version from go.mod and `GOWORK=off`, following the portable CI tasks in the other
-NimbleTerminal modules. The existing Bubble Tea replacement remains in effect.
+NimbleTerminal modules.
 
 Preflight checks formatting, module tidiness and downloaded modules, regenerates
 embedded assets, runs native/WASM Go and TypeScript tests, vet and lint, builds
@@ -96,20 +77,18 @@ To compile a BubbleTea application to WebAssembly for use in the browser:
 GOOS=js GOARCH=wasm go build -o app.wasm ./cmd/myapp/
 ```
 
-The patched BubbleTea (via the `replace` directive — see [BubbleTea Integration](#bubbletea-integration)) provides all necessary WASM stubs (signal handling, TTY initialization) automatically. No custom build tool is needed, but builds outside this repository must carry the replace directive in their own `go.mod`.
+Bubble Tea provides the WASM stubs (signal handling, TTY initialization) itself — see [BubbleTea Integration](#bubbletea-integration). No custom build tool or `replace` directive is needed.
 
 `app.wasm` needs supporting files alongside it to run in a browser. The `booba-assets` tool scaffolds a complete `web/` directory (`wasm_exec.js`, `booba/`, `ntwebterm/`, starter `index.html`):
 
 ```sh
-go get -tool nimbleterminal.dev/booba/cmd/booba-assets@v0.12.0
+go get -tool nimbleterminal.dev/booba/cmd/booba-assets@latest
 go tool booba-assets web/
 GOOS=js GOARCH=wasm go build -o web/app.wasm ./cmd/myapp/
 ```
 
-Run these commands in the consumer module with the BubbleTea replacement above.
-Version-suffixed `go run` and `go install` commands are rejected because booba's
-module contains a `replace` directive. The tool directive uses the consumer's
-module configuration instead. Alternatively, use a release binary; its assets
+Run these commands in the consumer module. Version-suffixed `go run` and
+`go install` commands work too. Alternatively, use a release binary; its assets
 are embedded, but it still needs the matching compiler shim for `wasm_exec.js`.
 Use `go tool booba-assets --toolchain tinygo web/` for TinyGo's shim, or
 `--wasm-exec /path/to/wasm_exec.js` for an explicit file. See
@@ -119,8 +98,7 @@ See [ADAPTER_USAGE.md](./ADAPTER_USAGE.md) for the full WASM embedding workflow.
 
 **Requirements:**
 - Go 1.26.8+ (matching the `go` directive in `go.mod`; WebAssembly support is built-in)
-- In-repo builds: nothing else — the `replace` directive in `go.mod` pulls the patched bubbletea fork automatically
-- Out-of-repo (consumer) builds: copy the replace directive into your module's `go.mod` (see the README)
+- Bubble Tea v2.3.0+ (booba's `go.mod` requires it)
 
 **Runtime:**
 The generated `.wasm` file needs a host environment that provides:
