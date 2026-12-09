@@ -1,5 +1,31 @@
 # `booba` CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- Publish `@nimbleterminal/booba` to npmjs.com. The release workflow stages each
+  release there with trusted publishing and signed provenance, for a maintainer
+  to approve. GitHub Packages stays as a mirror, published by re-running the
+  job once the version is live on npmjs.com. Needs the one-time setup in
+  `docs/NPM.md` and `NPMJS_ENABLED=true`.
+
+### Changed
+
+- Build against upstream Bubble Tea v2.3.0, which supports `GOOS=js`, and drop
+  the `replace` directive for the `neomantra/bubbletea` fork. Consumers should
+  remove that `replace` from their own `go.mod`. Version-suffixed
+  `go install nimbleterminal.dev/booba/cmd/...@version` now works.
+- Update Go dependencies, including ultraviolet, coder/websocket v1.8.16, and
+  golang.org/x/term v0.49.0.
+- `package.json` no longer sets `publishConfig.registry`; the release workflow
+  names each registry explicitly.
+
+### Fixed
+
+- `task go-test-wasm` no longer fails when the host shell sets `TERM_PROGRAM`
+  or `COLORTERM`.
+
 ## [0.13.1] - 2026-11-29
 
 ### Added

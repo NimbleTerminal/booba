@@ -2,16 +2,14 @@
 
 The `BoobaTerminal` class wraps ntwebterm's Terminal and provides a high-level API for embedding BubbleTea programs in a web page.
 
-Publication of v0.12.0 is pending. The npm package includes the pinned ntwebterm
+The npm package includes the pinned ntwebterm
 runtime, declarations, and WASM; consumers do not install ntwebterm separately.
 See [package distribution and compiler compatibility](NPM.md).
 
 ## Quick Start
 
-Configure [GitHub Packages scope routing and authentication](NPM.md#installing-from-github-packages), then install after publication:
-
 ```sh
-npm install @nimbleterminal/booba@0.12.0
+npm install @nimbleterminal/booba
 ```
 
 ```javascript

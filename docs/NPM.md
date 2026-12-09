@@ -1,8 +1,12 @@
 # JavaScript distribution
 
-v0.12.0 publication is pending. The JavaScript package `@nimbleterminal/booba`
-will be published to GitHub Packages. Native binary archives remain on GitHub
-Releases. npmjs.com distribution is deferred and is not a release prerequisite.
+The JavaScript package `@nimbleterminal/booba` is published to npmjs.com with
+signed provenance and mirrored to GitHub Packages. Native binary archives are on
+GitHub Releases.
+
+```sh
+npm install @nimbleterminal/booba
+```
 
 ## Package contents
 
@@ -64,51 +68,69 @@ Bubble Tea version, or Booba Go bridge compiles and runs with TinyGo. That needs
 a representative TinyGo build-and-browser test. The current demo generator uses
 standard Go.
 
-## Publishing setup (not enabled yet)
+## Publishing
 
-The release workflow checks the tag against package.json and requires the binary
-release job to succeed. Enable `RELEASE_ENABLED=true` and
-`GH_PACKAGES_ENABLED=true` only after the release gates pass. Historical tag
-imports still require disabling Actions at repository level, because old commits
-contain old workflows without these guards.
+The release workflow's `publish-npm` job runs after the binary release job. It
+checks the tag against package.json, runs the package test, packs the tarball
+once, attests it, and stages it on npmjs.com. Each target has a repository
+variable: `NPMJS_ENABLED=true` for npmjs.com and `GH_PACKAGES_ENABLED=true` for
+GitHub Packages. A version already staged or on a registry is skipped, so the
+job can be re-run at any point.
 
-Publishing uses the repository's `GITHUB_TOKEN` with `packages: write`.
-Confirm the organization permits package creation and the repository has package
-access. package.json links the package to `NimbleTerminal/booba` and sets
-`publishConfig.registry` to `https://npm.pkg.github.com`; the workflow also selects
-that registry explicitly. No npmjs organization, token, or environment is needed.
+With both enabled, a release takes two runs of the job. The first stages the
+version on npmjs.com. After you approve it there, re-run the `publish-npm` job
+from the release run's page: it finds the version live and copies npm's tarball
+to GitHub Packages. The mirror therefore never carries a version that npmjs.com
+does not. With only `GH_PACKAGES_ENABLED` set, the job publishes there directly.
 
-After the first publication, check the package settings and make its visibility
-public as intended; GitHub documents private as the initial default. Do not assume
-`--access=public` alone establishes GitHub package visibility. Verify repository
-linkage and Actions access there as well.
+### npmjs.com
 
-## Installing from GitHub Packages
+The job stages the release with `npm stage publish`; it is not installable until
+a maintainer approves it with two-factor authentication:
 
-After publication, add this scope route to the consumer project's `.npmrc`:
+```sh
+npm stage list @nimbleterminal/booba
+npm stage approve <stage-id>
+```
+
+No token is stored. The job authenticates with npm trusted publishing (OIDC),
+and npm records signed provenance naming this repository and
+`.github/workflows/release.yml`. Consumers can check it with
+`npm audit signatures`.
+
+One-time setup, by a maintainer of the `nimbleterminal` npm organization with
+two-factor authentication enabled and npm 11.15 or later:
+
+1. Publish the first version by hand. npm can only attach a trusted publisher
+   to a package that already exists. From a checkout of a release tag:
+   `npm ci && npm publish --access public --@nimbleterminal:registry=https://registry.npmjs.org`.
+   The last flag matters if your `.npmrc` routes the scope to GitHub Packages.
+2. Register the trusted publisher:
+   `npm trust github @nimbleterminal/booba --repo NimbleTerminal/booba --file release.yml --allow-stage-publish`.
+3. Set the repository variable `NPMJS_ENABLED=true`.
+
+The hand-published first version carries no provenance; every later release does.
+
+### GitHub Packages
+
+Publishing uses the repository's `GITHUB_TOKEN` with `packages: write`. Check the
+package settings after a first publication: GitHub documents private as the
+initial default, and `--access public` alone does not establish visibility.
+
+Installing from GitHub Packages needs a scope route and authentication, even for
+public packages. Add this to the consumer project's `.npmrc`:
 
 ```ini
 @nimbleterminal:registry=https://npm.pkg.github.com
 ```
 
-Authenticate interactively using your GitHub username and a personal access token
-(classic) with `read:packages` as the password. GitHub requires authentication even
-for public npm packages. Keep credentials out of the project's tracked files.
+Then log in with your GitHub username and a personal access token (classic) with
+`read:packages` as the password. Keep credentials out of tracked files.
 
 ```sh
 npm login --scope=@nimbleterminal --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install @nimbleterminal/booba@0.12.0
 ```
 
-The scope route leaves unrelated dependencies on their normal registry. Verify
-installation in a fresh consumer project after publication, including JS imports,
-TypeScript declarations, and WASM loading. Local tarball tests do not verify remote
-registry access. See [GitHub's npm registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry).
-
-## Deferred npmjs.com distribution
-
-There is no npmjs publishing job in this release workflow. When the npm organization
-is ready, add npmjs.com as a separate target, configure its publishing credentials
-or trusted publisher, and revisit the GitHub-specific `publishConfig.registry`.
-Validate both registry targets before enabling automatic publication.
-No publication or remote configuration is performed by the local build/tests.
+That scope route sends every `@nimbleterminal` package to GitHub Packages. Remove
+it to install from npmjs.com. See
+[GitHub's npm registry documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry).

@@ -25,7 +25,6 @@
     "test:package": "node scripts/test-npm-package.mjs"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
     "access": "public"
   },
   "repository": {

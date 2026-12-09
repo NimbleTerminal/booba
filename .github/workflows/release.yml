@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
   packages: write
-  id-token: write # sign build provenance attestations
+  id-token: write # sign build provenance attestations; npm trusted publishing
   attestations: write # store them
 
 jobs:
@@ -67,16 +67,36 @@ jobs:
         with:
           subject-checksums: dist/checksums.txt
 
-  publish-github-packages:
-    if: vars.GH_PACKAGES_ENABLED == 'true'
+  # Publishes @nimbleterminal/booba: staged on npmjs.com for maintainer
+  # approval, and mirrored to GitHub Packages. Each target has its own switch.
+  #
+  # Authentication needs no stored secret:
+  # - npmjs.com uses trusted publishing (OIDC). The package's trusted publisher
+  #   must name NimbleTerminal/booba and this file, release.yml, and allow
+  #   staged publishing. npm attaches signed provenance to the release.
+  # - GitHub Packages uses this workflow's GITHUB_TOKEN.
+  #
+  # A version already present on a registry is skipped, so a run can be repeated
+  # after a partial failure.
+  publish-npm:
+    if: vars.NPMJS_ENABLED == 'true' || vars.GH_PACKAGES_ENABLED == 'true'
     runs-on: ubuntu-latest
     needs: [release-binaries]
+    env:
+      PACKAGE: '@nimbleterminal/booba'
+      NPMJS_REGISTRY: https://registry.npmjs.org
+      GITHUB_PACKAGES_REGISTRY: https://npm.pkg.github.com
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+
+      # Staged publishing needs npm 11.15.0 or later, and a trusted publisher
+      # on npmjs.com registered with --allow-stage-publish (docs/NPM.md).
+      - name: Update npm
+        run: npm install --global npm@^11.15.0
 
       - run: npm ci
 
@@ -85,6 +105,7 @@ jobs:
       - run: npm run test:package
 
       - name: Verify package version matches git tag
+        id: version
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
           pkg_version=$(node -p "require('./package.json').version")
@@ -92,16 +113,15 @@ jobs:
             echo "::error::git tag $GITHUB_REF_NAME does not match package.json version $pkg_version"
             exit 1
           fi
+          echo "version=$pkg_version" >> "$GITHUB_OUTPUT"
 
-      # setup-node v7 no longer exports a placeholder NODE_AUTH_TOKEN.
-      # Configure registry authentication only after the unauthenticated build/tests.
-      - name: Configure GitHub Packages registry
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          registry-url: https://npm.pkg.github.com
-
-      # Pack once, attest that tarball, and publish the same bytes.
+      # Pack once, attest that tarball, and stage it on npmjs.com. A release
+      # takes two runs of this job:
+      # 1. The first run stages the version and stops. A maintainer approves
+      #    it on npmjs.com with 2FA.
+      # 2. Re-running this job finds the version live on npmjs.com and copies
+      #    that tarball to GitHub Packages.
+      # The mirror therefore never carries a version that npmjs.com does not.
       - name: Pack npm tarball
         id: pack
         run: |
@@ -114,7 +134,130 @@ jobs:
         with:
           subject-path: ${{ steps.pack.outputs.tarball }}
 
-      - run: npm publish "$TARBALL" --registry=https://npm.pkg.github.com --access=public
+      - name: Stage on npmjs.com for approval
+        id: npmjs
+        if: vars.NPMJS_ENABLED == 'true'
         env:
           TARBALL: ${{ steps.pack.outputs.tarball }}
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_PACKAGES_ENABLED: ${{ vars.GH_PACKAGES_ENABLED }}
+        run: |
+          set -euo pipefail
+          # 0: the version is on the registry. 1: the registry says it is not
+          # there (E404). Anything else, such as a 503 or a network failure,
+          # stops the step instead of being read as "not there".
+          on_registry() {
+            local out code
+            if out=$(npm view "${PACKAGE}@${VERSION}" version --json "$@" 2>/dev/null); then
+              return 0
+            fi
+            code=$(jq -r '.error.code // empty' <<<"$out" 2>/dev/null || true)
+            if [ "$code" = "E404" ]; then
+              return 1
+            fi
+            echo "::error::could not ask the registry about ${PACKAGE}@${VERSION} (${code:-no answer})"
+            exit 1
+          }
+          confirm_live() {
+            echo "${PACKAGE}@${VERSION} is live on npmjs.com."
+            echo "live=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          if on_registry --registry "$NPMJS_REGISTRY"; then
+            confirm_live
+          fi
+          PENDING=""
+          if [ "$GH_PACKAGES_ENABLED" = "true" ]; then
+            PENDING=" GitHub Packages is not published yet. After approving the release on npmjs.com, re-run this job to publish it there."
+          fi
+          # No token is configured, so npm authenticates with the workflow's
+          # OIDC identity. --provenance is explicit so the staged release
+          # carries a signed attestation naming this workflow.
+          # --ignore-scripts: the tarball is already built.
+          # --json so that a refusal comes back as a machine-readable error.
+          if ! out=$(npm stage publish "$TARBALL" \
+            --registry "$NPMJS_REGISTRY" --access public --provenance --ignore-scripts --json); then
+            echo "$out"
+            code=$(jq -r '.error.code // empty' <<<"$out" 2>/dev/null || true)
+            # Staged and published versions share one version index, so an
+            # earlier run's stage makes this one a conflict.
+            # npm does not document the code for it; these are the conflict
+            # codes and wordings npm uses for a version that already exists.
+            text=$(jq -r '.error | [.summary, .detail] | join(" ")' <<<"$out" 2>/dev/null || true)
+            if [ "$code" = "E409" ] || [ "$code" = "EPUBLISHCONFLICT" ] ||
+              grep -qiE 'already (been )?staged|already exists|previously published|cannot publish over' <<<"$text"; then
+              # It may have been approved between the check above and now.
+              if on_registry --registry "$NPMJS_REGISTRY"; then
+                confirm_live
+              fi
+              # Not live, and npm says the version was published before:
+              # it was unpublished, and the number cannot be used again.
+              # A pending stage is never worded this way, so this is a
+              # failure, not something to approve.
+              if grep -qiE 'previously published|cannot publish over' <<<"$text"; then
+                echo "::error::npm will not stage ${PACKAGE}@${VERSION}: this version was published before and is no longer live, so the number cannot be reused. Release a new version."
+                exit 1
+              fi
+              # Otherwise the version number is taken but not installable.
+              # That is most likely a pending stage, but this identity
+              # cannot list stages to confirm it, so do not claim one.
+              # Nothing is published on this path.
+              echo "::warning::npm will not stage ${PACKAGE}@${VERSION}: the version number is already taken, but it is not live. If it is in the Staged Packages tab, approve it.${PENDING} If it is not there, the number was used before and a new version is needed."
+              exit 0
+            fi
+            echo "::error::npm refused to stage ${PACKAGE}@${VERSION} (${code:-no error code}). If an earlier run already staged this version, approve or reject that stage; if this is an authorization error, the trusted publisher may lack --allow-stage-publish."
+            exit 1
+          fi
+          echo "$out"
+          MESSAGE="${PACKAGE}@${VERSION} is staged on npmjs.com, not published. A maintainer must approve it: npm stage list ${PACKAGE}, then npm stage approve <stage-id>, or use the Staged Packages tab.${PENDING}"
+          echo "::notice::${MESSAGE}"
+          echo "${MESSAGE}" >> "$GITHUB_STEP_SUMMARY"
+
+      # With npmjs.com enabled, only once the version is live there, so a
+      # staged release that is rejected or never approved leaves nothing
+      # behind on the mirror.
+      - name: Publish to GitHub Packages
+        if: vars.GH_PACKAGES_ENABLED == 'true' && (vars.NPMJS_ENABLED != 'true' || steps.npmjs.outputs.live == 'true')
+        env:
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          NPMJS_LIVE: ${{ steps.npmjs.outputs.live }}
+          VERSION: ${{ steps.version.outputs.version }}
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NPMRC="$RUNNER_TEMP/github-packages.npmrc"
+          # Single quotes on purpose: npm expands ${NODE_AUTH_TOKEN} itself,
+          # so the token is never written to disk.
+          # shellcheck disable=SC2016
+          printf '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}\n' > "$NPMRC"
+          # 0: the version is on the registry. 1: the registry says it is not
+          # there (E404). Anything else, such as a 503 or a network failure,
+          # stops the step instead of being read as "not there".
+          on_registry() {
+            local out code
+            if out=$(npm view "${PACKAGE}@${VERSION}" version --json "$@" 2>/dev/null); then
+              return 0
+            fi
+            code=$(jq -r '.error.code // empty' <<<"$out" 2>/dev/null || true)
+            if [ "$code" = "E404" ]; then
+              return 1
+            fi
+            echo "::error::could not ask the registry about ${PACKAGE}@${VERSION} (${code:-no answer})"
+            exit 1
+          }
+          if on_registry --registry "$GITHUB_PACKAGES_REGISTRY" --userconfig "$NPMRC"; then
+            echo "${PACKAGE}@${VERSION} is already on GitHub Packages; skipping."
+            exit 0
+          fi
+          if [ "$NPMJS_LIVE" = "true" ]; then
+            # Mirror the bytes npmjs.com serves, not this run's own pack,
+            # which a re-run may not reproduce byte for byte. npm checks the
+            # download against the registry's integrity hash.
+            mkdir -p "$RUNNER_TEMP/npmjs"
+            npm pack "${PACKAGE}@${VERSION}" --registry "$NPMJS_REGISTRY" \
+              --pack-destination "$RUNNER_TEMP/npmjs" --ignore-scripts
+            TARBALL="$RUNNER_TEMP/npmjs/nimbleterminal-booba-${VERSION}.tgz"
+          fi
+          npm publish "$TARBALL" \
+            --registry "$GITHUB_PACKAGES_REGISTRY" --userconfig "$NPMRC" \
+            --access public --ignore-scripts
