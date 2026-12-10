@@ -22,6 +22,12 @@ import "os"
 //     appears redirected. Prevents TUI libraries from disabling colors
 //     in the browser context.
 //
+// Together these make Bubble Tea v2.3's image detection choose Kitty
+// graphics: the program's output is not a TTY, so colorprofile would
+// report NoTTY without CLICOLOR_FORCE, and Bubble Tea accepts Kitty only
+// at ANSI256 or better from a terminal named "kitty" or "ghostty", which
+// it also reads from TERM_PROGRAM. TestEnvDefaultsYieldTrueColor guards it.
+//
 // What we deliberately don't set:
 //   - TERM=xterm-ghostty: would require the matching terminfo entry on
 //     the WASM filesystem, which doesn't exist; libraries that do

@@ -5,6 +5,8 @@ package wasm
 import (
 	"os"
 	"testing"
+
+	"github.com/charmbracelet/colorprofile"
 )
 
 // TestEnvDefaults verifies that TERM_PROGRAM and COLORTERM are set to the
@@ -29,5 +31,21 @@ func TestEnvCanBeOverridden(t *testing.T) {
 
 	if got := os.Getenv("TERM_PROGRAM"); got != customValue {
 		t.Errorf("override should be preserved: got %q, want %q", got, customValue)
+	}
+}
+
+// TestEnvDefaultsYieldTrueColor verifies that Bubble Tea's color detection
+// reaches TrueColor in the browser, where the output is not a TTY and TERM is
+// unset. Below ANSI256, Bubble Tea v2.3 refuses Kitty graphics for tea.Image
+// and its renderer downgrades the RGB colors that Kitty placeholders carry.
+// CLICOLOR_FORCE is what lifts the profile off NoTTY; COLORTERM picks TrueColor.
+func TestEnvDefaultsYieldTrueColor(t *testing.T) {
+	// A browser has only what init() set: no TERM and no inherited shell.
+	var env []string
+	for _, key := range []string{"TERM_PROGRAM", "COLORTERM", "CLICOLOR_FORCE"} {
+		env = append(env, key+"="+os.Getenv(key))
+	}
+	if got := colorprofile.Detect(newSyncBuffer(), env); got != colorprofile.TrueColor {
+		t.Errorf("color profile = %v, want %v", got, colorprofile.TrueColor)
 	}
 }
