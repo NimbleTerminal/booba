@@ -200,10 +200,10 @@ jobs:
               fi
               # Otherwise the version number is taken but not installable.
               # That is most likely a pending stage, but this identity
-              # cannot list stages to confirm it, so do not claim one.
-              # Nothing is published on this path.
-              echo "::warning::npm will not stage ${PACKAGE}@${VERSION}: the version number is already taken, but it is not live. If it is in the Staged Packages tab, approve it.${PENDING} If it is not there, the number was used before and a new version is needed."
-              exit 0
+              # cannot list stages to confirm it. Fail rather than report
+              # success for a release that may not exist.
+              echo "::error::npm will not stage ${PACKAGE}@${VERSION}: the version number is already taken, but it is not live. Run 'npm stage list ${PACKAGE}'. If the version is listed, approve it and re-run this job; this failure is then expected. If it is not listed, the number was used before: release a new version."
+              exit 1
             fi
             echo "::error::npm refused to stage ${PACKAGE}@${VERSION} (${code:-no error code}). If an earlier run already staged this version, approve or reject that stage; if this is an authorization error, the trusted publisher may lack --allow-stage-publish."
             exit 1
@@ -221,6 +221,7 @@ jobs:
         env:
           TARBALL: ${{ steps.pack.outputs.tarball }}
           NPMJS_LIVE: ${{ steps.npmjs.outputs.live }}
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -257,6 +258,15 @@ jobs:
             npm pack "${PACKAGE}@${VERSION}" --registry "$NPMJS_REGISTRY" \
               --pack-destination "$RUNNER_TEMP/npmjs" --ignore-scripts
             TARBALL="$RUNNER_TEMP/npmjs/nimbleterminal-booba-${VERSION}.tgz"
+            # Being live on npmjs.com does not prove where a tarball came
+            # from: it could have been published by hand. Mirror it only if
+            # this workflow attested these exact bytes for this tag's commit.
+            if ! gh attestation verify "$TARBALL" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "${GITHUB_REPOSITORY}/.github/workflows/release.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"; then
+              echo "::error::could not verify that ${PACKAGE}@${VERSION} on npmjs.com was built by this workflow from ${GITHUB_REF_NAME}; see gh's message above. If the attestation service was unreachable, re-run this job. Otherwise that version was not published from this release and is not mirrored."
+              exit 1
+            fi
           fi
           npm publish "$TARBALL" \
             --registry "$GITHUB_PACKAGES_REGISTRY" --userconfig "$NPMRC" \

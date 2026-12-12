@@ -30,8 +30,8 @@
 
 - `task assets-provenance` checks ntwebterm's signatures on npmjs.com even when
   an `.npmrc` routes the `@nimbleterminal` scope to GitHub Packages.
-- `task go-test-wasm` no longer fails when the host shell sets `TERM_PROGRAM`
-  or `COLORTERM`.
+- `task go-test-wasm` and `task ci` no longer fail when the host shell sets
+  `TERM_PROGRAM`, `COLORTERM` or `CLICOLOR_FORCE`.
 
 ## [0.13.1] - 2026-11-29
 

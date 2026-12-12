@@ -36,7 +36,7 @@ tasks:
       - task fmt-check go-tidy-check go-verify
       - task assets-check
       - task assets-provenance
-      - env -u TERM_PROGRAM -u COLORTERM task test
+      - env -u TERM_PROGRAM -u COLORTERM -u CLICOLOR_FORCE task test
       - task vet go-lint
       - go build ./...
       - task site
@@ -164,8 +164,8 @@ tasks:
     desc: 'Run the js/wasm Go tests under Node (the wasm package only builds for the browser)'
     cmds:
       # Node passes the host environment to the test binary, and the wasm
-      # package only fills TERM_PROGRAM and COLORTERM when they are unset.
-      - env -u TERM_PROGRAM -u COLORTERM PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test ./wasm/ ./
+      # package only fills TERM_PROGRAM, COLORTERM and CLICOLOR_FORCE when they are unset.
+      - env -u TERM_PROGRAM -u COLORTERM -u CLICOLOR_FORCE PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test ./wasm/ ./
 
 ###############################################################################
 # Assets

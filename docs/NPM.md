@@ -79,9 +79,11 @@ job can be re-run at any point.
 
 With both enabled, a release takes two runs of the job. The first stages the
 version on npmjs.com. After you approve it there, re-run the `publish-npm` job
-from the release run's page: it finds the version live and copies npm's tarball
-to GitHub Packages. The mirror therefore never carries a version that npmjs.com
-does not. With only `GH_PACKAGES_ENABLED` set, the job publishes there directly.
+from the release run's page: it finds the version live, checks that npm's tarball
+carries this workflow's build attestation for the tag's commit, and copies it to
+GitHub Packages. The mirror therefore never carries a version that npmjs.com
+does not, nor one that was published by hand. Re-running the job before
+approving fails, by design, with instructions. With only `GH_PACKAGES_ENABLED` set, the job publishes there directly.
 
 ### npmjs.com
 
