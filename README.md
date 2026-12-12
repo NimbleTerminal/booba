@@ -35,7 +35,7 @@ See it running at the [live demos](https://nimbleterminal.github.io/booba/): Bub
 The vanity module lineage starts at v0.12.0. Earlier tags
 still declare the old module path. Historical release descriptions and assets
 remain at [NimbleMarkets/go-booba](https://github.com/NimbleMarkets/go-booba/releases).
-See [the migration checklist](docs/MIGRATION.md) for release readiness.
+[The migration record](docs/MIGRATION.md) describes the move.
 
 **Go** (server-side library and CLI tools):
 

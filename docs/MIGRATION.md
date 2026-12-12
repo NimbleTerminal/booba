@@ -1,5 +1,11 @@
 # v0.12.0 migration checkpoint
 
+> **Historical record.** This describes the state before v0.12.0 was published
+> in November 2026. The migration is complete and releases have shipped since.
+> For current practice see [DEVELOP.md](../DEVELOP.md) and [NPM.md](NPM.md):
+> Booba now builds against upstream Bubble Tea with no `replace`, consumes
+> `@nimbleterminal/ntwebterm` from npmjs.com, and publishes its own package there.
+
 Publication is pending. Do not treat the version in package.json as a published release.
 No push, remote release, or archive operation has been performed by the migration agent.
 

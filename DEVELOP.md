@@ -150,9 +150,28 @@ task docs:build
 
 The hidden `booba docs` subcommand drives this: `booba docs man -o <dir>`, `booba docs markdown -o <dir>`, and `booba completion <shell>`.
 
-## Release CI Environment Variables
+## Releasing
 
-Releases are handled by [GoReleaser](https://goreleaser.com) via `.github/workflows/release.yml`. The following secrets are optional; when absent, macOS notarization is skipped and the release proceeds with unsigned binaries.
+A release is a `v<major>.<minor>.<patch>` tag pushed to `main`; `.github/workflows/release.yml` does the rest.
+
+1. Set the version in `package.json` (and `package-lock.json`) and date the `CHANGELOG.md` section. Run `task ci`, commit, and push `main`.
+2. Tag that commit and push the tag. The tag must equal the `package.json` version, or the npm job stops.
+3. The `release-binaries` job re-checks the embedded assets and ntwebterm's provenance, then runs [GoReleaser](https://goreleaser.com) and attests the archives.
+4. The `publish-npm` job packs and attests the npm tarball and stages it on npmjs.com. Approve it there with 2FA (`npm stage list @nimbleterminal/booba`, `npm stage approve <stage-id>`), then re-run the `publish-npm` job to publish the GitHub Packages mirror. [docs/NPM.md](docs/NPM.md#publishing) has the details and the one-time setup.
+
+Repository variables switch the jobs on:
+
+| Variable | Effect when `true` |
+|----------|--------------------|
+| `RELEASE_ENABLED` | Run the binary release job. Everything else depends on it. |
+| `NPMJS_ENABLED` | Stage the npm package on npmjs.com. |
+| `GH_PACKAGES_ENABLED` | Publish the npm package to GitHub Packages: after npmjs.com has the version when `NPMJS_ENABLED` is set, directly otherwise. |
+
+Verify a downloaded archive or tarball with `gh attestation verify <file> --repo NimbleTerminal/booba`.
+
+### Release CI secrets
+
+The following secrets are optional; when absent, macOS notarization is skipped and the release proceeds with unsigned binaries.
 
 | Secret | Purpose |
 |--------|---------|
@@ -187,13 +206,14 @@ factories may decline a session by closing it before returning.
 
 ## Dependency refresh notes
 
-The November 2026 refresh uses ntwebterm v0.4.2, Vitest 5, Happy DOM 21,
-and golangci-lint v2.15.0. TypeScript remains at 5.9.3: TypeScript 7.0.2's
+The December 2026 refresh uses Bubble Tea v2.3.0 (upstream, no fork),
+`@nimbleterminal/ntwebterm` v0.6.2, Vitest 5, Happy DOM 21, and golangci-lint
+v2.15.0. TypeScript remains at 5.9.3: TypeScript 7.0.2's
 built-in WebGPU declarations conflict with the packaged `@webgpu/types`
 reference during strict consumer checks. Revisit that upgrade with a declaration
 strategy that also supports existing TypeScript consumers; do not hide the
 conflict with `skipLibCheck` in the package test.
 
-quic-go remains at v0.64.1 because webtransport-go v0.13.0 does not compile
-against v0.65.0's changed `HTTPStream` return signature. Upgrade those modules
-together once a compatible WebTransport release is available.
+quic-go (v0.66.0) and webtransport-go (v0.14.0) must be upgraded together:
+webtransport-go compiles only against the quic-go `HTTPStream` signature it was
+written for.

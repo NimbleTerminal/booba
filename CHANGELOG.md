@@ -19,13 +19,17 @@
 - Consume ntwebterm under its new npm name, `@nimbleterminal/ntwebterm`
   (v0.6.2). The engine and API are unchanged from v0.6.1; only the package
   name moved into the NimbleTerminal npm organization.
-- Update Go dependencies, including ultraviolet, coder/websocket v1.8.16, and
-  golang.org/x/term v0.49.0.
+- Update Go dependencies, including ultraviolet, coder/websocket v1.8.16,
+  golang.org/x/term v0.49.0, and go-runewidth v0.0.33.
+- Update development dependencies: Vitest 5.1.2, and `ws` 8.23.2 (through
+  happy-dom), which fixes a denial of service in automatic pong responses.
 - `package.json` no longer sets `publishConfig.registry`; the release workflow
   names each registry explicitly.
 
 ### Fixed
 
+- `task assets-provenance` checks ntwebterm's signatures on npmjs.com even when
+  an `.npmrc` routes the `@nimbleterminal` scope to GitHub Packages.
 - `task go-test-wasm` no longer fails when the host shell sets `TERM_PROGRAM`
   or `COLORTERM`.
 

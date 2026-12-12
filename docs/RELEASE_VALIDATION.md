@@ -1,5 +1,9 @@
 # v0.12.0 local validation and import handoff
 
+> **Historical record.** This is the validation report for the v0.12.0 migration
+> (November 2026). Its "remaining steps" were completed and are not current
+> instructions. See [DEVELOP.md](../DEVELOP.md#releasing) for how releases work now.
+
 Validated 2026-11-03 on branch `migration/vanity-v0.12.0`.
 Curated product source: `07c5d1352973a177d09e69309a06d5e631048d70`.
 Full validation originally ran at `c05b084ec809dca3f2b3e3083b9827cf240adc38`;

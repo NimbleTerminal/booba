@@ -101,15 +101,19 @@ and npm records signed provenance naming this repository and
 One-time setup, by a maintainer of the `nimbleterminal` npm organization with
 two-factor authentication enabled and npm 11.15 or later:
 
-1. Publish the first version by hand. npm can only attach a trusted publisher
-   to a package that already exists. From a checkout of a release tag:
-   `npm ci && npm publish --access public --@nimbleterminal:registry=https://registry.npmjs.org`.
-   The last flag matters if your `.npmrc` routes the scope to GitHub Packages.
+1. Create the package by hand. npm can only attach a trusted publisher to a
+   package that already exists. Publish a placeholder rather than a real
+   release, so that every real version comes from the workflow with provenance:
+   in an empty directory, write a `package.json` with only
+   `"name": "@nimbleterminal/booba"` and `"version": "0.0.0"`, then run
+   `npm publish --access public`. If your `.npmrc` routes the `@nimbleterminal`
+   scope to GitHub Packages, remove that line first.
 2. Register the trusted publisher:
    `npm trust github @nimbleterminal/booba --repo NimbleTerminal/booba --file release.yml --allow-stage-publish`.
 3. Set the repository variable `NPMJS_ENABLED=true`.
 
-The hand-published first version carries no provenance; every later release does.
+The placeholder carries no provenance; every release does. Deprecate it once a
+real version is out: `npm deprecate @nimbleterminal/booba@0.0.0 "placeholder"`.
 
 ### GitHub Packages
 
