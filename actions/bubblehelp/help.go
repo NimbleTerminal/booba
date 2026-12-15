@@ -3,8 +3,11 @@ package bubblehelp
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"charm.land/bubbles/v2/help"
 	"charm.land/bubbles/v2/key"
@@ -15,6 +18,10 @@ import (
 // Options allows application identity and presentation to supplement help data.
 type Options struct {
 	IncludeDisabled bool
+	// Compact shortens generated action IDs to order-independent base36 digests
+	// and omits Hints that duplicate a single unmodified key's label, fitting
+	// larger help maps within the 2048-byte OSC 7501 Program Status budget.
+	Compact bool
 	// Summary is the OSC 7501 readable summary used for size validation.
 	// Empty uses context, matching Model.
 	Summary string
@@ -75,6 +82,12 @@ func Snapshot(km help.KeyMap, instance, context string, revision uint64, opts Op
 		if a.Label == "" {
 			a.Label = a.Keys[0].Key
 		}
+		if opts.Compact {
+			if len(a.Keys) == 1 && len(a.Keys[0].Modifiers) == 0 && strings.EqualFold(a.Hint, a.Keys[0].Key) {
+				a.Hint = ""
+			}
+			a.ID = compactHashID(hash, identity, used)
+		}
 		if opts.Customize != nil {
 			if err := opts.Customize(b, &a); err != nil {
 				return "", err
@@ -123,4 +136,18 @@ func Snapshot(km help.KeyMap, instance, context string, revision uint64, opts Op
 	}
 	_, err = actions.EncodeProgramStatus(s, actions.ProgramStatus{Summary: summary})
 	return s, diagnostics, err
+}
+
+func compactHashID(hash [sha256.Size]byte, identity string, used map[string]string) string {
+	for _, n := range []int{2, 4, 8} {
+		var v uint64
+		for i := 0; i < n; i++ {
+			v = (v << 8) | uint64(hash[i])
+		}
+		id := strconv.FormatUint(v, 36)
+		if prev, exists := used[id]; !exists || prev == identity {
+			return id
+		}
+	}
+	return strconv.FormatUint(binary.BigEndian.Uint64(hash[:8]), 16)
 }

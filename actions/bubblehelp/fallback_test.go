@@ -21,9 +21,38 @@ func (*model) Init() tea.Cmd                         { return nil }
 func (m *model) Update(tea.Msg) (tea.Model, tea.Cmd) { m.updates++; return m, nil }
 func (*model) View() tea.View                        { return tea.NewView("map viewer") }
 
+func TestFallbackAutoCompactsMediumHelpMap(t *testing.T) {
+	inner := &model{}
+	// Strict NewModel with default Options still rejects the uncompacted 18-key mapview3d fixture.
+	if _, err := bubblehelp.NewModel(inner, actiontest.Describe, bubblehelp.ModelOptions{}); err == nil || !strings.Contains(err.Error(), "2048") {
+		t.Fatalf("strict constructor: %v", err)
+	}
+	// NewModelWithFallback automatically retries with Compact=true and publishes all 18 actions cleanly.
+	var diagnostics []error
+	m, err := bubblehelp.NewModelWithFallback(inner, actiontest.Describe, bubblehelp.ModelOptions{
+		Instance: "map",
+		OnError:  func(err error) { diagnostics = append(diagnostics, err) },
+	})
+	if err != nil || len(diagnostics) != 0 {
+		t.Fatalf("auto-compact fallback: err=%v diagnostics=%v", err, diagnostics)
+	}
+	_, cmd := m.Update(statusSupport())
+	if cmd == nil {
+		t.Fatal("expected published compacted snapshot")
+	}
+	raw, ok := cmd().(tea.RawMsg)
+	if !ok {
+		t.Fatalf("expected raw publication: %T", cmd())
+	}
+	report, err := actions.DecodeProgramStatus(raw.Msg.(string))
+	if err != nil || report.Snapshot == nil || len(report.Snapshot.Actions) != 18 {
+		t.Fatalf("expected 18 auto-compacted actions, got report=%+v err=%v", report, err)
+	}
+}
+
 func TestOversizedMapFallbackAndRecovery(t *testing.T) {
 	inner := &model{}
-	d := actiontest.Describe(inner)
+	d := actiontest.OversizedDescribe(inner)
 	describe := func(tea.Model) bubblehelp.Description { return d }
 	if _, err := bubblehelp.NewModel(inner, describe, bubblehelp.ModelOptions{}); err == nil || !strings.Contains(err.Error(), "2048") {
 		t.Fatalf("strict constructor: %v", err)
@@ -64,7 +93,7 @@ func TestOversizedMapFallbackAndRecovery(t *testing.T) {
 			t.Fatal("binding changed")
 		}
 	}
-	d = actiontest.Describe(inner)
+	d = actiontest.OversizedDescribe(inner)
 	_, cmd = m.Update(statusSupport())
 	assertClear(t, cmd)
 	if len(diagnostics) != 2 {
@@ -117,7 +146,7 @@ func TestFallbackDefaultDiagnostic(t *testing.T) {
 	previous := log.Writer()
 	log.SetOutput(&output)
 	defer log.SetOutput(previous)
-	if _, err := bubblehelp.NewModelWithFallback(&model{}, actiontest.Describe, bubblehelp.ModelOptions{}); err != nil {
+	if _, err := bubblehelp.NewModelWithFallback(&model{}, actiontest.OversizedDescribe, bubblehelp.ModelOptions{}); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(output.String(), "2048") || !strings.Contains(output.String(), "keyboard controls remain available") {

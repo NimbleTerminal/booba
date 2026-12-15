@@ -53,11 +53,19 @@ func NewModel(inner tea.Model, describe Describe, opts ModelOptions) (*Model, er
 }
 
 // NewModelWithFallback keeps the application usable when its action description
-// is invalid or oversized. It publishes no actions for a failing description,
-// clears stale controls, and retries on subsequent updates. Bindings and help in
-// Inner are unchanged. OnError reports each distinct consecutive failure; when
-// unset, diagnostics go to the standard logger. Configuration errors (nil model,
-// nil callback, invalid instance) still return an error.
+// is invalid or oversized. When the default verbose snapshot exceeds
+// actions.MaxStatusMessageBytes (2048 bytes), NewModelWithFallback automatically
+// retries with Options.Compact enabled before disabling action publication.
+// If the compacted snapshot still exceeds the budget (or fails validation),
+// it publishes no actions, clears stale controls, and retries on subsequent
+// updates. Bindings and help in Inner are unchanged. OnError reports each
+// distinct consecutive failure; when unset, diagnostics go to the standard
+// logger. Configuration errors (nil model, nil callback, invalid instance)
+// still return an error.
+//
+// Pair NewModelWithFallback with a unit test calling Snapshot (with
+// Options{Compact: true} if relying on compact IDs) when you expect the action
+// bar to remain within the 2048-byte OSC 7501 budget.
 func NewModelWithFallback(inner tea.Model, describe Describe, opts ModelOptions) (*Model, error) {
 	if opts.OnError == nil {
 		opts.OnError = func(err error) { log.Print(err) }
@@ -184,6 +192,13 @@ func (m *Model) snapshot(description Description, revision uint64) (actions.Snap
 	opts := m.options.Adapter
 	opts.Summary = m.status.Summary
 	snapshot, _, err := Snapshot(description.Keys, m.options.Instance, description.Context, revision, opts)
+	if err != nil && m.fallback && !opts.Compact && strings.Contains(err.Error(), "2048") {
+		compactOpts := opts
+		compactOpts.Compact = true
+		if compactSnap, _, compactErr := Snapshot(description.Keys, m.options.Instance, description.Context, revision, compactOpts); compactErr == nil {
+			return compactSnap, nil
+		}
+	}
 	return snapshot, err
 }
 

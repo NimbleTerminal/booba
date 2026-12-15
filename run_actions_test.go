@@ -30,9 +30,24 @@ func (m *startupModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (*startupModel) View() tea.View { return tea.NewView("map viewer") }
 
 func TestRunWithOversizedOptionalActions(t *testing.T) {
+	// Medium 18-key mapview3d auto-compacts cleanly with zero error diagnostics.
+	compactInner := &startupModel{t: t}
+	compactDiags := 0
+	compactWrapped, err := bubblehelp.NewModelWithFallback(compactInner, actiontest.Describe, bubblehelp.ModelOptions{OnError: func(error) { compactDiags++ }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := booba.Run(compactWrapped, tea.WithInput(nil), tea.WithOutput(io.Discard), tea.WithoutRenderer(), tea.WithoutSignalHandler()); err != nil {
+		t.Fatal(err)
+	}
+	if !compactInner.started || !compactInner.handled || compactDiags != 0 {
+		t.Fatalf("auto-compact: started=%v handled=%v diagnostics=%d", compactInner.started, compactInner.handled, compactDiags)
+	}
+
+	// Truly oversized descriptions still degrade gracefully while keeping keyboard controls active.
 	inner := &startupModel{t: t}
 	diagnostics := 0
-	wrapped, err := bubblehelp.NewModelWithFallback(inner, actiontest.Describe, bubblehelp.ModelOptions{OnError: func(error) { diagnostics++ }})
+	wrapped, err := bubblehelp.NewModelWithFallback(inner, actiontest.OversizedDescribe, bubblehelp.ModelOptions{OnError: func(error) { diagnostics++ }})
 	if err != nil {
 		t.Fatal(err)
 	}

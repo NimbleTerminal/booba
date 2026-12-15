@@ -105,3 +105,60 @@ func TestStatusSummaryByteBoundary(t *testing.T) {
 		t.Fatal("accepted oversized summary plus snapshot")
 	}
 }
+
+func TestCompactOptionFitsLargeMapAndPreservesIdentity(t *testing.T) {
+	var primary, more []key.Binding
+	for _, pair := range [][2]string{
+		{"left", "Rotate left"}, {"right", "Rotate right"}, {"up", "Tilt up"}, {"down", "Tilt down"}, {"n", "Next place"},
+		{"w", "Map north"}, {"s", "Map south"}, {"a", "Map west"}, {"d", "Map east"}, {"+", "Camera closer"}, {"-", "Camera farther"},
+		{"[", "Map zoom out"}, {"]", "Map zoom in"}, {"p", "Previous place"}, {"0", "Reset camera"}, {"r", "Auto rotate"}, {"o", "Projection"}, {"g", "Graphics"},
+	} {
+		b := key.NewBinding(key.WithKeys(pair[0]), key.WithHelp(pair[0], pair[1]))
+		if len(primary) < 5 {
+			primary = append(primary, b)
+		} else {
+			more = append(more, b)
+		}
+	}
+	// Distinct multi-key hint ("↑/↓") must be preserved under Compact.
+	nav := key.NewBinding(key.WithKeys("pageup", "pagedown"), key.WithHelp("PgUp/PgDn", "Elevation"))
+	more = append(more, nav)
+
+	km := keymap{short: primary, full: [][]key.Binding{primary, more}}
+	if _, _, err := Snapshot(km, "map", "mapview3d", 1, Options{Summary: "Explore a textured 3D map"}); err == nil {
+		t.Fatal("expected uncompacted 19-action map to exceed 2048-byte OSC 7501 budget")
+	}
+
+	s1, diag, err := Snapshot(km, "map", "mapview3d", 1, Options{Compact: true, Summary: "Explore a textured 3D map"})
+	if err != nil || len(diag) != 0 {
+		t.Fatalf("Compact snapshot failed: err=%v diag=%+v", err, diag)
+	}
+	if err := s1.Validate(); err != nil {
+		t.Fatalf("Compact snapshot invalid: %v", err)
+	}
+	var sawEmptyHint, sawDistinctHint bool
+	for _, a := range s1.Actions {
+		if len(a.ID) > 4 {
+			t.Fatalf("expected compact ID <= 4 chars, got %q", a.ID)
+		}
+		if len(a.Keys) == 1 && a.Hint == "" {
+			sawEmptyHint = true
+		}
+		if a.Hint == "PgUp/PgDn" {
+			sawDistinctHint = true
+		}
+	}
+	if !sawEmptyHint || !sawDistinctHint {
+		t.Fatalf("Compact hint handling mismatch: sawEmpty=%v sawDistinct=%v", sawEmptyHint, sawDistinctHint)
+	}
+
+	// Reordering bindings must preserve every action's generated compact ID.
+	reordered := keymap{short: []key.Binding{primary[2], primary[0]}, full: [][]key.Binding{more, primary}}
+	s2, _, err := Snapshot(reordered, "map", "mapview3d", 2, Options{Compact: true, Summary: "Explore a textured 3D map"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s2.Short[0] != s1.Short[2] || s2.Short[1] != s1.Short[0] {
+		t.Fatalf("Compact IDs changed on reorder: s1.Short=%v s2.Short=%v", s1.Short, s2.Short)
+	}
+}

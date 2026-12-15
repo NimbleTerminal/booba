@@ -89,13 +89,23 @@ If you disable WebTransport on the server, pass `null` for `wtUrl` and `certHash
 
 Connect to a BubbleTea application compiled to WebAssembly and running in the browser.
 
+**Startup ordering**: Always `await booba.init()` (compiling `app.wasm` in parallel if desired) **before** calling `go.run(instance)` and `booba.connectWasm()`. `booba.init()` initializes `ntwebterm`'s async WebGPU/WebGL renderer, measures cell pixel geometry, and installs `globalThis.ghosttyKittySharedMemory`; starting Go first can cause early Kitty graphics and cell-size probes (e.g. `ntpicture`'s 250 ms probe) to time out or contend on `navigator.gpu` before `connectWasm()` attaches.
+
 ```javascript
 import { BoobaTerminal } from './booba/booba.js';
 
 const booba = new BoobaTerminal('terminal-container');
+const [, appModule] = await Promise.all([
+    booba.init(),
+    WebAssembly.compileStreaming(fetch('app.wasm')),
+]);
 
-await booba.init();
+const go = new Go();
+const instance = await WebAssembly.instantiate(appModule, go.importObject);
+go.run(instance);
+
 booba.connectWasm(16); // Poll every 16ms (~60fps)
+booba.focus();
 ```
 
 **Go side**: Use `booba.Run` or `booba.NewProgram` (from `nimbleterminal.dev/booba`) as the entry point — these wire up the JS bridge automatically when compiled with `GOARCH=wasm GOOS=js`. It needs Bubble Tea v2.3.0 or later, which booba's `go.mod` already requires. Build with a standard Go build:

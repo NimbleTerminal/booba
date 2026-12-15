@@ -88,3 +88,58 @@ func TestSupersededProgramDoesNotPublishExit(t *testing.T) {
 		t.Fatalf("a superseded program must not publish bubbletea_final, got %q", final.String())
 	}
 }
+
+type initProbeModel struct {
+	initFired chan struct{}
+}
+
+func (m initProbeModel) Init() tea.Cmd {
+	close(m.initFired)
+	return tea.Quit
+}
+
+func (m initProbeModel) Update(tea.Msg) (tea.Model, tea.Cmd) { return m, nil }
+func (m initProbeModel) View() tea.View                      { return tea.NewView("ready") }
+
+func TestRunWaitsForPendingBoobaTerminalInit(t *testing.T) {
+	global := js.Global()
+	var resolveGate js.Value
+	executor := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		resolveGate = args[0]
+		return nil
+	})
+	defer executor.Release()
+
+	gate := global.Get("Promise").New(executor)
+	set := global.Get("Set").New()
+	set.Call("add", gate)
+	global.Set("__boobaPendingInits", set)
+	defer global.Set("__boobaPendingInits", js.Undefined())
+
+	initFired := make(chan struct{})
+	p := NewProgram(initProbeModel{initFired: initFired})
+	done := make(chan error, 1)
+	go func() {
+		_, err := p.Run()
+		done <- err
+	}()
+
+	// While BoobaTerminal.init() is still pending, Bubble Tea's Init() must not start.
+	select {
+	case <-initFired:
+		t.Fatal("Model.Init() ran before pending BoobaTerminal.init() settled")
+	case <-time.After(35 * time.Millisecond):
+	}
+
+	set.Call("delete", gate)
+	resolveGate.Invoke()
+
+	select {
+	case <-initFired:
+	case <-time.After(time.Second):
+		t.Fatal("Model.Init() did not start after BoobaTerminal.init() settled")
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+}

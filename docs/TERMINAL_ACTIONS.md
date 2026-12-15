@@ -17,7 +17,7 @@ snapshot, diagnostics, err := bubblehelp.Snapshot(
 
 Import `nimbleterminal.dev/booba/actions/bubblehelp`. Handle `err` before publishing, and inspect diagnostics for unsupported key strings. Disabled and unbound bindings are omitted by default. Set `IncludeDisabled` to retain disabled controls.
 
-Each key in a help entry is independently selectable. An entry with up/down must expose both gestures. If keys are aliases, `Options.Customize` can set `Action.Preferred` to the desired key index, and optionally assign an explicit ID or label. Generated IDs are eight hexadecimal characters based on the complete original binding; exact copies share an ID across both help presentations. Changing a label or keys changes that generated ID. The adapter currently merges identical entries; represent intentionally distinct actions with distinct binding metadata.
+Each key in a help entry is independently selectable. An entry with up/down must expose both gestures. If keys are aliases, `Options.Customize` can set `Action.Preferred` to the desired key index, and optionally assign an explicit ID or label. Generated IDs are eight hexadecimal characters based on the complete original binding; exact copies share an ID across both help presentations. Changing a label or keys changes that generated ID. Setting `Options.Compact` shortens generated IDs to order-independent base36 digests and omits `Hint` when it duplicates a single unmodified key's label, saving several hundred bytes toward the 2048-byte OSC 7501 budget. The adapter currently merges identical entries; represent intentionally distinct actions with distinct binding metadata.
 
 `Snapshot` validates the 2048-byte decoded OSC 7501 message budget, including JSON, marker, and readable summary. Set `Options.Summary` to the summary you will publish; it defaults to context. `NewModel` validates its initial description at construction, using the actual status summary. Later publication errors still clear stale controls and call `OnError` when installed. ID collisions return an error; assign explicit IDs to resolve them.
 
@@ -49,7 +49,12 @@ For example, migrate `ntcharts-osm/examples/internal/demorun` by replacing
 `OnError` callback and error handling. Existing callers of `NewModel` retain
 strict behavior and must opt in to this change.
 
-The fallback disables **all action publication for a failing description**;
+The fallback first retries oversized snapshots once with `Options.Compact`
+enabled (shortening generated IDs to order-independent base36 digests and
+omitting redundant single-key hints), so medium-sized help maps (~15–22
+controls, such as `mapview3d`) fit within 2,048 bytes automatically. When a
+description still exceeds 2,048 bytes or fails validation, the fallback
+disables **all action publication for that failing description**;
 it does not select an arbitrary subset, rewrite bindings, or truncate JSON.
 The inner model's initialization, view, updates, and keyboard commands continue
 normally in native and WASM runtimes. On a supported host, failed updates clear
@@ -59,6 +64,10 @@ reported through `OnError`, or the standard logger if no callback is supplied.
 Repeated identical failures are reported once until a successful publication or
 a different failure. Route the callback to an application log or browser
 console as appropriate; it must not write escape sequences to the renderer.
+Because `NewModelWithFallback` keeps startup working rather than returning an
+error when a help map grows past 2,048 bytes, pair it with a unit test calling
+`bubblehelp.Snapshot` (and consider `Options{Compact: true}`) whenever you
+expect the action bar to remain active.
 
 ### Size budget and action-bar design
 

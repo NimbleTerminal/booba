@@ -15,7 +15,7 @@
 //
 // Usage:
 //
-//	booba-assets [--toolchain go|tinygo] [--wasm-exec path] [--force] [--no-index] <output-dir>
+//	booba-assets [--toolchain go|tinygo] [--wasm-exec path] [--force] [--no-index] [--legacy-ghostty-web] <output-dir>
 package main
 
 import (
@@ -38,8 +38,8 @@ import (
 var templateFS embed.FS
 
 type assetOptions struct {
-	force, noIndex      bool
-	toolchain, wasmExec string
+	force, noIndex, legacyGhostty bool
+	toolchain, wasmExec           string
 }
 
 func main() {
@@ -47,8 +47,9 @@ func main() {
 	wasmExec := pflag.String("wasm-exec", "", "copy this wasm_exec.js instead of querying the toolchain")
 	noIndex := pflag.Bool("no-index", false, "skip the starter index.html (even with --force)")
 	force := pflag.BoolP("force", "f", false, "overwrite an existing index.html")
+	legacyGhostty := pflag.Bool("legacy-ghostty-web", false, "also write legacy 0.12 ghostty-web/ compatibility aliases")
 	pflag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s [--toolchain go|tinygo] [--wasm-exec path] [--force] [--no-index] <output-dir>\n\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "Usage: %s [--toolchain go|tinygo] [--wasm-exec path] [--force] [--no-index] [--legacy-ghostty-web] <output-dir>\n\n", os.Args[0])
 		fmt.Fprintln(os.Stderr, "Populates <output-dir> with wasm_exec.js, booba/, ntwebterm/,")
 		fmt.Fprintln(os.Stderr, "and a starter index.html for hosting a BubbleTea WASM program.")
 		pflag.PrintDefaults()
@@ -59,7 +60,7 @@ func main() {
 		pflag.Usage()
 		os.Exit(2)
 	}
-	if err := run(pflag.Arg(0), assetOptions{force: *force, noIndex: *noIndex, toolchain: *toolchain, wasmExec: *wasmExec}); err != nil {
+	if err := run(pflag.Arg(0), assetOptions{force: *force, noIndex: *noIndex, legacyGhostty: *legacyGhostty, toolchain: *toolchain, wasmExec: *wasmExec}); err != nil {
 		fmt.Fprintf(os.Stderr, "booba-assets: %v\n", err)
 		os.Exit(1)
 	}
@@ -111,9 +112,14 @@ func run(outDir string, opts assetOptions) error {
 	}
 	fmt.Printf("  ntwebterm/ (%d files) → %s\n", n, ghDst)
 
-	// Retain compatibility paths through the 0.12 namespace migration.
-	if _, err := copyEmbedded("ghostty-web", filepath.Join(outDir, "ghostty-web"), isBrowserAsset); err != nil {
-		return fmt.Errorf("write legacy terminal aliases: %w", err)
+	legacyDst := filepath.Join(outDir, "ghostty-web")
+	if opts.legacyGhostty {
+		if _, err := copyEmbedded("ghostty-web", legacyDst, isBrowserAsset); err != nil {
+			return fmt.Errorf("write legacy terminal aliases: %w", err)
+		}
+	} else {
+		// Prune stale 0.12 ghostty-web/ compatibility copies left by older booba-assets runs.
+		_ = os.RemoveAll(legacyDst)
 	}
 
 	if opts.noIndex {

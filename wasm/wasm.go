@@ -24,6 +24,16 @@
 // and truecolor output, and ensures color output is not disabled. Consumers can
 // override these values with os.Setenv before calling Run if needed.
 //
+// Startup ordering:
+//
+// Prefer awaiting BoobaTerminal.init() before calling go.run(instance) and
+// booba.connectWasm() (compiling app.wasm in parallel with booba.init()).
+// For backwards compatibility with existing host pages that call go.run()
+// before awaiting booba.init(), [Program.Run] also automatically waits for any
+// in-flight BoobaTerminal.init() call registered in the same turn to settle
+// before starting Bubble Tea's Init() loop, preventing early Kitty graphics
+// and cell-geometry probes from timing out during cold WebGPU initialization.
+//
 // Usage:
 //
 //	//go:build js && wasm
@@ -117,9 +127,47 @@ func (p *Program) Run() (tea.Model, error) {
 	defer p.readFunc.Release()
 	defer p.resizeFunc.Release()
 
+	waitForTerminalInit()
 	model, err := p.Program.Run()
 	p.publishExit()
 	return model, err
+}
+
+// waitForTerminalInit defers starting Bubble Tea until any in-flight
+// BoobaTerminal.init() calls finish and connectWasm() attaches, so legacy
+// pages that call go.run(instance) before awaiting booba.init() do not time
+// out early terminal capability probes or race ghosttyKittySharedMemory setup.
+func waitForTerminalInit() {
+	global := js.Global()
+	if global.Get("document").IsUndefined() && global.Get("__boobaPendingInits").IsUndefined() {
+		return
+	}
+	ready := make(chan struct{})
+	var finishFunc, settledFunc, checkFunc js.Func
+	finishFunc = js.FuncOf(func(js.Value, []js.Value) any {
+		close(ready)
+		return nil
+	})
+	defer finishFunc.Release()
+	settledFunc = js.FuncOf(func(js.Value, []js.Value) any {
+		global.Call("setTimeout", finishFunc, 0)
+		return nil
+	})
+	defer settledFunc.Release()
+	checkFunc = js.FuncOf(func(js.Value, []js.Value) any {
+		pending := global.Get("__boobaPendingInits")
+		if pending.IsUndefined() || pending.IsNull() || pending.Get("size").Int() == 0 {
+			close(ready)
+			return nil
+		}
+		arr := global.Get("Array").Call("from", pending)
+		global.Get("Promise").Call("allSettled", arr).Call("then", settledFunc)
+		return nil
+	})
+	defer checkFunc.Release()
+
+	global.Call("setTimeout", checkFunc, 0)
+	<-ready
 }
 
 // publishExit hands the unread output to JavaScript and flags the exit. A

@@ -4,19 +4,41 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
 func TestRunCopiesViteChunks(t *testing.T) {
 	out := t.TempDir()
+	// Pre-populate a stale 0.12 ghostty-web directory; default run must prune it.
+	stale := filepath.Join(out, "ghostty-web")
+	if err := os.MkdirAll(stale, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(stale, "ghostty-vt.wasm"), []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := run(out, assetOptions{}); err != nil {
 		t.Fatal(err)
 	}
 
-	// Existing assets present
-	for _, name := range []string{"ntwebterm/ntwebterm.js", "ntwebterm/ghostty-vt.wasm", "ntwebterm/THIRD-PARTY-NOTICES.txt", "ghostty-web/ghostty-web.js", "ghostty-web/ghostty-vt.wasm"} {
+	// Current ntwebterm assets present, stale 0.12 ghostty-web pruned by default.
+	for _, name := range []string{"ntwebterm/ntwebterm.js", "ntwebterm/ghostty-vt.wasm", "ntwebterm/THIRD-PARTY-NOTICES.txt"} {
 		if _, err := os.Stat(filepath.Join(out, name)); err != nil {
 			t.Errorf("missing %s: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Errorf("expected default booba-assets run to prune legacy ghostty-web/, stat err = %v", err)
+	}
+
+	// Opt-in --legacy-ghostty-web restores the 0.12 compatibility directory when requested.
+	if err := run(out, assetOptions{legacyGhostty: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"ghostty-web/ghostty-web.js", "ghostty-web/ghostty-vt.wasm"} {
+		if _, err := os.Stat(filepath.Join(out, name)); err != nil {
+			t.Errorf("missing opt-in %s: %v", name, err)
 		}
 	}
 
@@ -131,5 +153,22 @@ func TestRunMissingShimLeavesDestinationUntouched(t *testing.T) {
 	entries, err := os.ReadDir(out)
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("modified destination: %v, %v", entries, err)
+	}
+}
+
+func TestStarterIndexInitializesTerminalBeforeGoRun(t *testing.T) {
+	htmlBytes, err := templateFS.ReadFile("template/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(htmlBytes)
+	initIdx := strings.Index(html, "booba.init()")
+	runIdx := strings.Index(html, "go.run(")
+	connectIdx := strings.Index(html, "booba.connectWasm()")
+	if initIdx < 0 || runIdx < 0 || connectIdx < 0 {
+		t.Fatalf("template missing expected bootstrap calls: init=%d run=%d connect=%d", initIdx, runIdx, connectIdx)
+	}
+	if initIdx >= runIdx || runIdx >= connectIdx {
+		t.Fatalf("booba.init() (%d) must precede go.run() (%d) and booba.connectWasm() (%d) so terminal probes and ghosttyKittySharedMemory do not race startup", initIdx, runIdx, connectIdx)
 	}
 }

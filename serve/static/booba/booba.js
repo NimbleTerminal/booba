@@ -9,6 +9,16 @@ import { ProgramStatusStore } from './program_status_store.js';
 import { TerminalSequenceObserver } from './terminal_sequences.js';
 import { applyThemeProperties } from './theme_properties.js';
 import { TouchInput } from './touch_input.js';
+const BOOBA_PENDING_INITS_KEY = '__boobaPendingInits';
+function pendingInitSet() {
+    const g = globalThis;
+    let set = g[BOOBA_PENDING_INITS_KEY];
+    if (!(set instanceof Set)) {
+        set = new Set();
+        g[BOOBA_PENDING_INITS_KEY] = set;
+    }
+    return set;
+}
 export class BoobaTerminal {
     /** Install a mode-aware encoder; no gestures are enabled without one. */
     setActionKeyEncoder(encoder) {
@@ -196,6 +206,22 @@ export class BoobaTerminal {
         if (!this.container) {
             throw new Error('BoobaTerminal.init: container element is null');
         }
+        const pending = pendingInitSet();
+        let resolvePending;
+        const initGate = new Promise(resolve => { resolvePending = resolve; });
+        pending.add(initGate);
+        try {
+            await this._initOpen();
+        }
+        finally {
+            pending.delete(initGate);
+            resolvePending();
+        }
+    }
+    async _initOpen() {
+        if (!this.container) {
+            throw new Error('BoobaTerminal.init: container element is null');
+        }
         await init();
         const term = new Terminal(this.options);
         this.term = term;
@@ -209,6 +235,11 @@ export class BoobaTerminal {
         // term.write() will call assertOpen() before isOpen flips true, causing
         // "Terminal must be opened" error. See ntwebterm.js:8055-8067 for details.
         await term.open(this.container);
+        // ntwebterm marks the host container contenteditable="true" and tabindex="0";
+        // suppress the browser's default editable-element focus ring unless inline-styled.
+        if (!this.container.style.outline && !this.container.style.outlineStyle) {
+            this.container.style.outline = 'none';
+        }
         applyThemeProperties(this.container, this.options.theme);
         this.fitAddon.fit();
         this.fitAddon.observeResize();

@@ -11,6 +11,37 @@ describe('BoobaTerminal theme bridge', () => {
         await booba.init();
         expect(container.style.getPropertyValue('--booba-background')).toBe('#10151d');
         expect(container.style.getPropertyValue('--booba-foreground')).toBe('#e4edf7');
+        expect(container.style.outlineStyle).toBe('none');
+        booba.dispose();
+        container.remove();
+    });
+
+    it('init() preserves an explicit inline outline on the container', async () => {
+        const container = document.createElement('div');
+        container.id = 'theme-outline-custom';
+        container.style.outline = '2px solid red';
+        document.body.append(container);
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        const booba = new BoobaTerminal('theme-outline-custom');
+        await booba.init();
+        expect(container.style.outlineStyle).toBe('solid');
+        expect(container.style.outlineColor).toBe('red');
+        booba.dispose();
+        container.remove();
+    });
+
+    it('init() publishes __boobaPendingInits while opening and clears it when done', async () => {
+        const container = document.createElement('div');
+        container.id = 'pending-init-host';
+        document.body.append(container);
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        const booba = new BoobaTerminal('pending-init-host');
+        const p = booba.init();
+        const pending = (globalThis as Record<string, unknown>).__boobaPendingInits as Set<Promise<void>>;
+        expect(pending instanceof Set).toBe(true);
+        expect(pending.size).toBe(1);
+        await p;
+        expect(pending.size).toBe(0);
         booba.dispose();
         container.remove();
     });

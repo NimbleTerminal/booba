@@ -46,7 +46,7 @@ Supported terminal options include `fontSize`, `fontFamily`, `fontFaces`, `cols`
 - **`colorScheme`**: Answer to `CSI ? 996 n` color-scheme queries (`'auto'` by default, derived from `theme.background` luminance, or `'light'` / `'dark'`).
 - **`macOptionIsMeta`**: Treat the macOS Option key as Alt/Meta (`Option+b` sends `ESC b`) instead of composing characters (`false` by default).
 
-After `init()`, the container element carries the resolved `theme.background` and `theme.foreground` as the CSS custom properties `--booba-background` and `--booba-foreground`. They inherit to the container and its descendants only, so the padding around the canvas can use `var(--booba-background)` without repeating the hex value.
+After `init()`, the container element carries the resolved `theme.background` and `theme.foreground` as the CSS custom properties `--booba-background` and `--booba-foreground`, and `style.outline` defaults to `none` (unless already inline-styled) so `ntwebterm`'s `contenteditable="true"` container does not show a browser editable-element focus ring. The custom properties inherit to the container and its descendants only, so the padding around the canvas can use `var(--booba-background)` without repeating the hex value.
 
 ### Fonts
 

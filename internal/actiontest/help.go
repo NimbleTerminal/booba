@@ -2,6 +2,8 @@
 package actiontest
 
 import (
+	"strings"
+
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"nimbleterminal.dev/booba/actions"
@@ -27,4 +29,16 @@ func MapKeys() Keys {
 }
 func Describe(tea.Model) bubblehelp.Description {
 	return bubblehelp.Description{Context: "mapview3d", Keys: MapKeys(), Status: actions.ProgramStatus{App: "ntcharts-osm", Summary: "Explore a textured 3D map"}}
+}
+
+// OversizedDescribe exceeds the 2048-byte OSC 7501 budget even after Compact IDs and hint deduplication.
+func OversizedDescribe(m tea.Model) bubblehelp.Description {
+	d := Describe(m)
+	keys := MapKeys()
+	for i := range keys.More {
+		h := keys.More[i].Help()
+		keys.More[i] = key.NewBinding(key.WithKeys(keys.More[i].Keys()...), key.WithHelp(h.Key, h.Desc+" — "+strings.Repeat("detail", 8)))
+	}
+	d.Keys = keys
+	return d
 }
