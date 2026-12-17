@@ -1,5 +1,15 @@
 # `booba` CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- Update `@nimbleterminal/ntwebterm` to v0.6.3. Mouse tracking and Canvas2D
+  redraws do less work. Delayed links stay clickable while other rows update
+  and stop responding when their text changes.
+- Update Bubble Tea to v2.4.1, ultraviolet to `4a8c41abade1`, x/ansi to
+  v0.12.1, and golang.org/x/crypto to v0.62.0.
+
 ## [0.14.0] - 2026-12-11
 
 ### Added

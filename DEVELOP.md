@@ -55,6 +55,7 @@ task assets-provenance
 task build-serve-assets
 task build-npm
 task test
+npm run test:package
 ```
 
 Commit `package.json`, the lockfile, and embedded assets together. CI rebuilds
@@ -65,9 +66,26 @@ signed provenance, and `task test` runs both Go and TypeScript tests.
 Sigstore provenance from the fork's `publish` workflow on `main`; see
 "Provenance of the committed binaries" in [AGENTS.md](./AGENTS.md).
 
-To try an unreleased ntwebterm build, install a built local checkout without
-saving it: `npm install --no-save ../ntwebterm`, then `task build-serve-assets`.
-Do not commit assets produced this way; the provenance check rejects them.
+To try an unreleased build, use a disposable Booba checkout. Run `npm ci`,
+then `npm install --no-save ../ntwebterm` against a built sibling checkout.
+Run `npm run build:embed` and `node scripts/copy-ntwebterm-assets.mjs` directly.
+Task tracks the lockfile and can skip a changed local build. Keep preview
+assets and tarballs local. Only the published package can supply the release
+integrity and provenance.
+
+#### Mouse and link regression checks
+
+Use the [browser smoke harness](docs/RELEASE_VALIDATION.md) against the
+regenerated assets to check the behavior introduced in ntwebterm 0.6.3.
+
+- Choose **Check delayed links**. The first click should activate once while
+  another row changes. The second should be ignored when its text is replaced.
+  The harness reports **Passed** only if both hold. Version 0.6.2 activates
+  the replaced link too.
+- In a mouse-tracking TUI with continuous output, move and drag across rows,
+  then type. Check that the app receives motion and release events and that
+  keystrokes echo promptly. With Canvas2D at 125% scale, watch for seams
+  and leftover pixels during partial redraws.
 
 ## Building WASM Applications with booba
 
@@ -206,8 +224,8 @@ factories may decline a session by closing it before returning.
 
 ## Dependency refresh notes
 
-The December 2026 refresh uses Bubble Tea v2.3.0 (upstream, no fork),
-`@nimbleterminal/ntwebterm` v0.6.2, Vitest 5, Happy DOM 21, and golangci-lint
+The December 2026 refresh uses Bubble Tea v2.4.1 (upstream, no fork),
+`@nimbleterminal/ntwebterm` v0.6.3, Vitest 5, Happy DOM 21, and golangci-lint
 v2.15.0. TypeScript remains at 5.9.3: TypeScript 7.0.2's
 built-in WebGPU declarations conflict with the packaged `@webgpu/types`
 reference during strict consumer checks. Revisit that upgrade with a declaration

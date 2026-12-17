@@ -6,6 +6,7 @@ Uses the generated _assets; never included in the public demo site. -->
 <p><a href="?renderer=canvas2d">Canvas2D</a><a href="?renderer=webgl">WebGL</a><a href="?renderer=webgpu">WebGPU</a></p>
 <button id="sample">Text and Kitty image</button><button id="narrow">Narrow terminal</button><button id="wide">Wide terminal</button>
 <button id="history">Fill scrollback</button><button id="top">Scroll to top</button><button id="bottom">Scroll to bottom</button><button id="paste">Paste API</button>
+<button id="links">Check delayed links</button><output id="linkResult"></output>
 <div id="terminal"></div><pre id="status">Starting</pre><pre id="input">No input yet</pre><pre id="errors">No errors</pre>
 <script type="module">
 import {BoobaTerminal,installRendererHud,parseRendererFromURL} from './_assets/booba/booba.js';
@@ -26,5 +27,44 @@ for(const [id,width] of [['narrow',480],['wide',900]])document.getElementById(id
 document.querySelector('#history').onclick=()=>{b.reset();b.write(Array.from({length:120},(_,i)=>'ROW '+String(i).padStart(3,'0')).join('\r\n')+'\r\n');status()};
 document.querySelector('#top').onclick=()=>{b.scrollToTop();status()};document.querySelector('#bottom').onclick=()=>{b.scrollToBottom();status()};
 document.querySelector('#paste').onclick=()=>{received=[];b.write('\x1b[?2004h');b.paste('paste one\npaste two');status()};
+// Control when the provider finishes so output always arrives mid-lookup.
+let pending;
+b.registerLinkProvider({
+    provideLinks(y, done) {
+        if (y !== 0 || !pending) return done();
+        const resolve = pending;
+        pending = undefined;
+        resolve(done);
+    }
+});
+async function checkLink(output, expected) {
+    b.reset();
+    b.write('LINK');
+    const lookup = new Promise(resolve => { pending = resolve });
+    const {left, top} = document.querySelector('#terminal canvas').getBoundingClientRect();
+    b.container.dispatchEvent(new MouseEvent('click', {clientX:left+4, clientY:top+5}));
+    const done = await Promise.race([lookup, new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('No link lookup')), 1500))]);
+    b.write(output);
+    let clicks = 0;
+    done([{text:'LINK', range:{start:{x:0,y:0}, end:{x:3,y:0}}, activate(){ clicks++ }}]);
+    await new Promise(requestAnimationFrame);
+    if (clicks !== expected) throw new Error('Expected '+expected+' activations, got '+clicks);
+}
+document.querySelector('#links').onclick = async function() {
+    const result = document.querySelector('#linkResult');
+    this.disabled = true;
+    result.textContent = 'Checking…';
+    try {
+        await checkLink('\x1b[2;1HStreaming output', 1);
+        await checkLink('\rGONE', 0);
+        result.textContent = 'Passed';
+    } catch (error) {
+        result.textContent = 'Failed — '+error.message;
+    } finally {
+        pending = undefined;
+        this.disabled = false;
+    }
+};
 sample();
 </script></html>
