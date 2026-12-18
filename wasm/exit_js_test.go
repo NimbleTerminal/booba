@@ -48,8 +48,7 @@ func TestRunPublishesExitToJavaScript(t *testing.T) {
 		t.Fatal("NewProgram must clear bubbletea_final")
 	}
 
-	// Send blocks until the event loop starts, so deliver the size from a goroutine.
-	go p.Send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	global.Call("bubbletea_resize", 80, 24)
 	if _, err := p.Run(); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -74,9 +73,9 @@ func TestRunPublishesExitToJavaScript(t *testing.T) {
 func TestSupersededProgramDoesNotPublishExit(t *testing.T) {
 	global := js.Global()
 	first := NewProgram(quitModel{})
+	global.Call("bubbletea_resize", 80, 24)
 	NewProgram(quitModel{}) // supersedes first on the bridge
 
-	go first.Send(tea.WindowSizeMsg{Width: 80, Height: 24})
 	if _, err := first.Run(); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -88,18 +87,6 @@ func TestSupersededProgramDoesNotPublishExit(t *testing.T) {
 		t.Fatalf("a superseded program must not publish bubbletea_final, got %q", final.String())
 	}
 }
-
-type initProbeModel struct {
-	initFired chan struct{}
-}
-
-func (m initProbeModel) Init() tea.Cmd {
-	close(m.initFired)
-	return tea.Quit
-}
-
-func (m initProbeModel) Update(tea.Msg) (tea.Model, tea.Cmd) { return m, nil }
-func (m initProbeModel) View() tea.View                      { return tea.NewView("ready") }
 
 func TestRunWaitsForPendingBoobaTerminalInit(t *testing.T) {
 	global := js.Global()
@@ -116,30 +103,40 @@ func TestRunWaitsForPendingBoobaTerminalInit(t *testing.T) {
 	global.Set("__boobaPendingInits", set)
 	defer global.Set("__boobaPendingInits", js.Undefined())
 
-	initFired := make(chan struct{})
-	p := NewProgram(initProbeModel{initFired: initFired})
-	done := make(chan error, 1)
-	go func() {
-		_, err := p.Run()
-		done <- err
-	}()
+	// Let the initialization check see the pending promise, then finish
+	// opening on the next turn. The host connects in its await continuation.
+	connected := false
+	connect := js.FuncOf(func(js.Value, []js.Value) any {
+		global.Call("bubbletea_resize", 127, 41)
+		connected = true
+		return nil
+	})
+	defer connect.Release()
+	gate.Call("then", connect)
+	settle := js.FuncOf(func(js.Value, []js.Value) any {
+		set.Call("delete", gate)
+		resolveGate.Invoke()
+		return nil
+	})
+	defer settle.Release()
+	open := js.FuncOf(func(js.Value, []js.Value) any {
+		global.Call("setTimeout", settle, 0)
+		return nil
+	})
+	defer open.Release()
 
-	// While BoobaTerminal.init() is still pending, Bubble Tea's Init() must not start.
-	select {
-	case <-initFired:
-		t.Fatal("Model.Init() ran before pending BoobaTerminal.init() settled")
-	case <-time.After(35 * time.Millisecond):
+	p := NewProgram(sizeModel{onInit: func() {
+		if !connected {
+			t.Error("Model.Init ran before the terminal connected")
+		}
+	}})
+	global.Call("setTimeout", open, 0)
+	model, err := p.Run()
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	set.Call("delete", gate)
-	resolveGate.Invoke()
-
-	select {
-	case <-initFired:
-	case <-time.After(time.Second):
-		t.Fatal("Model.Init() did not start after BoobaTerminal.init() settled")
-	}
-	if err := <-done; err != nil {
-		t.Fatalf("Run: %v", err)
+	want := tea.WindowSizeMsg{Width: 127, Height: 41}
+	if got := model.(sizeModel).sizes; len(got) != 1 || got[0] != want {
+		t.Fatalf("initial sizes = %v, want [%v]", got, want)
 	}
 }

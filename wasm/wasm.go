@@ -63,6 +63,7 @@ type Program struct {
 	writeFunc  js.Func
 	readFunc   js.Func
 	resizeFunc js.Func
+	resizes    chan tea.WindowSizeMsg
 }
 
 // NewProgram creates a new BubbleTea program for the browser.
@@ -83,6 +84,7 @@ func NewProgram(model tea.Model, opts ...tea.ProgramOption) *Program {
 		Program: teaProg,
 		fromJS:  fromJS,
 		toJS:    toJS,
+		resizes: make(chan tea.WindowSizeMsg, 1),
 	}
 
 	js.Global().Set("bubbletea_exited", false)
@@ -106,12 +108,23 @@ func NewProgram(model tea.Model, opts ...tea.ProgramOption) *Program {
 	js.Global().Set("bubbletea_read", p.readFunc)
 
 	p.resizeFunc = js.FuncOf(func(_ js.Value, args []js.Value) any {
-		if len(args) >= 2 {
-			p.Send(tea.WindowSizeMsg{
-				Width:  args[0].Int(),
-				Height: args[1].Int(),
-			})
+		if len(args) < 2 {
+			return nil
 		}
+		w, h := args[0].Int(), args[1].Int()
+		// WithWindowSize bypasses Bubble Tea's event-loop size checks.
+		// Match its allocation limits and ignore hidden (zero-sized) hosts.
+		if w <= 0 || h <= 0 || w > 4096 || h > 4096 || w*h > 1<<20 {
+			return nil
+		}
+		// JS callbacks must return before the browser can settle init.
+		// This is the sole producer. Replace any size still waiting for
+		// delivery so even a stalled Update cannot back up the browser.
+		select {
+		case <-p.resizes:
+		default:
+		}
+		p.resizes <- tea.WindowSizeMsg{Width: w, Height: h}
 		return nil
 	})
 	js.Global().Set("bubbletea_resize", p.resizeFunc)
@@ -125,9 +138,26 @@ func NewProgram(model tea.Model, opts ...tea.ProgramOption) *Program {
 func (p *Program) Run() (tea.Model, error) {
 	defer p.writeFunc.Release()
 	defer p.readFunc.Release()
+	defer close(p.resizes)
 	defer p.resizeFunc.Release()
 
 	waitForTerminalInit()
+	// Bubble Tea sends its own startup WindowSizeMsg. Seed that message
+	// and the renderer together instead of racing a synthetic 80x24.
+	select {
+	case size := <-p.resizes:
+		tea.WithWindowSize(size.Width, size.Height)(p.Program)
+	default:
+	}
+
+	// Only one sender may wait for Bubble Tea, preserving delivery order.
+	// Run cancels blocked Sends on exit. Close the queue to wake an idle
+	// sender as well.
+	go func() {
+		for size := range p.resizes {
+			p.Send(size)
+		}
+	}()
 	model, err := p.Program.Run()
 	p.publishExit()
 	return model, err
