@@ -30,7 +30,7 @@ export class Terminal implements TerminalEvents {
     rows = 24;
     options: Record<string, unknown>;
     constructor(options: Record<string, unknown> = {}) { this.options = options; }
-    open = vi.fn(async (_host: HTMLElement) => {});
+    open = vi.fn(async (host: HTMLElement) => { host.style.outline = 'none'; });
     loadAddon = vi.fn(); dispose = vi.fn();
     write = vi.fn(); input = vi.fn(); sendKey = vi.fn(); reset = vi.fn();
     onWriteParsed = handler();

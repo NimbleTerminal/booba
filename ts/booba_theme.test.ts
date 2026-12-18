@@ -11,7 +11,8 @@ describe('BoobaTerminal theme bridge', () => {
         await booba.init();
         expect(container.style.getPropertyValue('--booba-background')).toBe('#10151d');
         expect(container.style.getPropertyValue('--booba-foreground')).toBe('#e4edf7');
-        expect(container.style.outlineStyle).toBe('none');
+        expect(container.style.outline).toBe('');
+        expect(container.style.outlineStyle).toBe('');
         booba.dispose();
         container.remove();
     });
@@ -26,6 +27,20 @@ describe('BoobaTerminal theme bridge', () => {
         await booba.init();
         expect(container.style.outlineStyle).toBe('solid');
         expect(container.style.outlineColor).toBe('red');
+        booba.dispose();
+        container.remove();
+    });
+
+    it('preserves a partial outline without overriding stylesheet focus styles', async () => {
+        const container = document.createElement('div');
+        container.id = 'theme-outline-partial';
+        container.style.setProperty('outline-color', 'blue', 'important');
+        document.body.append(container);
+        const booba = new BoobaTerminal(container.id);
+        await booba.init();
+        expect(container.style.outlineColor).toBe('blue');
+        expect(container.style.getPropertyPriority('outline-color')).toBe('important');
+        expect(container.style.outlineStyle).toBe('');
         booba.dispose();
         container.remove();
     });

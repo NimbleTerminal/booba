@@ -234,11 +234,22 @@ export class BoobaTerminal {
         // renderer's async initialization. If WebGPU adapter is slow (cold cache),
         // term.write() will call assertOpen() before isOpen flips true, causing
         // "Terminal must be opened" error. See ntwebterm.js:8055-8067 for details.
-        await term.open(this.container);
-        // ntwebterm marks the host container contenteditable="true" and tabindex="0";
-        // suppress the browser's default editable-element focus ring unless inline-styled.
-        if (!this.container.style.outline && !this.container.style.outlineStyle) {
-            this.container.style.outline = 'none';
+        // ntwebterm sets an inline "outline: none" when attaching input.
+        // Restore each longhand so host stylesheets and partial inline
+        // overrides (including !important) still control keyboard focus.
+        const style = this.container.style;
+        const outline = ['outline-color', 'outline-style', 'outline-width'].map(name => ({
+            name, value: style.getPropertyValue(name), priority: style.getPropertyPriority(name),
+        }));
+        try {
+            await term.open(this.container);
+        }
+        finally {
+            style.removeProperty('outline');
+            for (const { name, value, priority } of outline) {
+                if (value)
+                    style.setProperty(name, value, priority);
+            }
         }
         applyThemeProperties(this.container, this.options.theme);
         this.fitAddon.fit();
