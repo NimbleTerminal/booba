@@ -1,12 +1,43 @@
 # `booba` CHANGELOG
 
-## [Unreleased]
+## [0.15.0] - 2026-12-17
+
+WASM apps start more reliably, mouse movement and dragging take less work
+in busy terminals, and larger sets of keyboard shortcuts can fit in the
+action bar.
+
+**Upgrade note for `booba-assets` users.** The tool now removes the entire
+`ghostty-web/` directory from its output by default. Move any custom files
+out of that directory before regenerating assets. If your page still uses
+the legacy paths, pass `--legacy-ghostty-web` until you migrate to `ntwebterm/`.
+
+### Added
+
+- `bubblehelp.Options.Compact` shortens generated action IDs and omits
+  redundant key hints. When a help map exceeds the 2,048-byte OSC 7501
+  limit, `NewModelWithFallback` automatically retries in compact mode
+  before hiding the controls. The app's key bindings stay the same.
+
+### Fixed
+
+- Prevent the initial browser resize from blocking WASM startup. Bubble Tea
+  now starts with the fitted terminal size when the adapter connects during
+  initialization.
+- Keep links clickable while other rows update and ignore delayed clicks
+  on links whose text has changed.
+- Fix Canvas2D seams at fractional display scales and stray pixels around
+  Arabic and Devanagari text after partial redraws.
+- Preserve host CSS and inline focus indicators when opening a terminal.
 
 ### Changed
 
-- Update `@nimbleterminal/ntwebterm` to v0.6.3. Mouse tracking and Canvas2D
-  redraws do less work. Delayed links stay clickable while other rows update
-  and stop responding when their text changes.
+- The WASM starter page initializes the terminal before starting Go.
+  On legacy pages that start Go first, Booba waits for terminal initialization
+  begun in the same turn, so Kitty graphics and cell-size probes can run
+  after WebGPU is ready.
+- Update `@nimbleterminal/ntwebterm` to v0.6.3. Mouse tracking and link
+  hover share a single row read. Canvas2D redraws only affected rows for
+  small updates such as cursor blinks.
 - Update Bubble Tea to v2.4.1, ultraviolet to `4a8c41abade1`, x/ansi to
   v0.12.1, and golang.org/x/crypto to v0.62.0.
 
