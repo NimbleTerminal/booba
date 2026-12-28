@@ -49,10 +49,9 @@ adjust our wrapper code for API changes.
   unreleased build locally, `npm install --no-save ../ntwebterm` against a
   built checkout.
 - **Source branch:** `main` — NimbleTerminal’s browser layer, descended from Coder’s wrapper.
-- **Coder upstream:** `github.com/coder/ghostty-web`. Parity checks for
-  the Terminal API surface are manual.
-- **Last fork API parity check:** 2026-12-17 (`@nimbleterminal/ntwebterm` v0.6.3 from npm, tag `42950f9`; libghostty-vt 1.0.2; no Booba wrapper changes required)
-- **Last coder upstream API parity check:** 2026-04-15
+- **Coder origin:** `github.com/coder/ghostty-web`. No longer tracked: we do
+  not port its changes or check parity against it.
+- **Last fork API parity check:** 2026-12-28 (`@nimbleterminal/ntwebterm` v0.7.0 from npm, tag `7325781`; libghostty-vt 1.1.0; no Booba wrapper changes required)
 
 ### What comes from upstream
 

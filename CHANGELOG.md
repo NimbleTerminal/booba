@@ -22,6 +22,14 @@
 - The WASM bridge has three new globals: `window.bubbletea_push`,
   `window.bubbletea_notify` and `window.bubbletea_program`. See
   [ADAPTER_USAGE.md](./ADAPTER_USAGE.md#2-wasm-mode-pure-embedding).
+- Update `@nimbleterminal/ntwebterm` to v0.7.0, which moves libghostty-vt
+  from 1.0.2 to 1.1.0. Resizing and inserting or deleting lines no longer
+  crash or hang on screens with many graphemes or hyperlinks, more status
+  queries are answered, and a triple click keeps a line's indentation. A
+  program that tracks the mouse can now ask for mouse events with Shift held
+  (XTSHIFTESCAPE); until it asks, Shift still selects text locally.
+  `ghostty-vt.wasm` grows from 1.03 MiB to 1.09 MiB. See the
+  [ntwebterm changelog](https://github.com/NimbleTerminal/ntwebterm/blob/v0.7.0/CHANGELOG.md).
 
 ### Fixed
 
