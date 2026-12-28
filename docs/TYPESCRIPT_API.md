@@ -46,7 +46,7 @@ booba.connectAdapter(adapter)                 // Your own BoobaAdapter
 booba.disconnect()
 ```
 
-`connectWasm(pollMs)`: a program built with a booba later than v0.15.0 announces its output, and the terminal reads it as it is written. `pollMs` is the interval of the polling fallback, in milliseconds. A program that does not announce its output is polled every `pollMs`. One that does is polled only as a safety net, every 250 ms or `pollMs` if that is longer. `new BoobaWasmAdapter(pollMs)` takes the same argument.
+`connectWasm(pollMs)`: a program built with booba v0.16.0 or later announces its output, and the terminal reads it as it is written. `pollMs` is the interval of the polling fallback, in milliseconds. A program that does not announce its output is polled every `pollMs`. One that does is polled only as a safety net, every 250 ms or `pollMs` if that is longer. `new BoobaWasmAdapter(pollMs)` takes the same argument.
 
 For the protocols and the WASM bridge, see [ADAPTER_USAGE.md](../ADAPTER_USAGE.md).
 

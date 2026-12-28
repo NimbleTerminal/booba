@@ -108,7 +108,7 @@ booba.connectWasm();
 booba.focus();
 ```
 
-**Output is pushed, with polling as the fallback.** A program built with a booba later than v0.15.0 tells the page each time it writes output, and the adapter reads it at once instead of waiting for a poll. A frame the program writes in several pieces is still one read. When the program exits, the page learns of that in the same way.
+**Output is pushed, with polling as the fallback.** A program built with booba v0.16.0 or later tells the page each time it writes output, and the adapter reads it at once instead of waiting for a poll. A frame the program writes in several pieces is still one read. When the program exits, the page learns of that in the same way.
 
 `connectWasm(pollMs = 16)` takes the interval of the polling that remains:
 
@@ -141,7 +141,7 @@ For advanced use cases that need direct control over the JS bridge (custom `js.F
 - `window.bubbletea_read(): string` returns all pending output and empties the buffer
 - `window.bubbletea_resize(cols: number, rows: number): void`
 
-**Globals for pushed output** (the Go side in versions later than v0.15.0; `connectWasm()` handles the page side):
+**Globals for pushed output** (the Go side from v0.16.0; `connectWasm()` handles the page side):
 - `window.bubbletea_push`: the program sets this to `true` to say that it announces its output.
 - `window.bubbletea_notify(): void`: registered by the page. The program calls it, with no arguments, after every write of output and after publishing its exit. The call arrives while Go is in the middle of a write, so keep it short. `BoobaWasmAdapter` only queues a microtask there and calls `bubbletea_read` from the microtask, which runs once Go has yielded to the browser. Calling `bubbletea_read` directly from the function is allowed.
 - `window.bubbletea_program`: an opaque value the program uses to tell whether a later program has replaced it on the bridge. A replaced program neither notifies nor announces its exit. Leave this value alone. The bridge functions may be wrapped, for example to time them: push and the exit announcement go by this value, not by the functions.

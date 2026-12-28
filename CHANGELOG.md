@@ -1,6 +1,13 @@
 # `booba` CHANGELOG
 
-## Unreleased
+## [0.16.0] - 2026-12-28
+
+In WASM mode, output reaches the terminal as the program writes it instead
+of at the next poll, and a program's exit is handled cleanly. ntwebterm
+moves to v0.7.0, with libghostty-vt 1.1.0.
+
+To get pushed output, rebuild `app.wasm` with this version and refresh the
+page assets with `booba-assets`. Either half alone keeps working by polling.
 
 ### Changed
 
