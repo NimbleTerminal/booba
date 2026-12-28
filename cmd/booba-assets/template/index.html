@@ -47,7 +47,7 @@
             const instance = await WebAssembly.instantiate(appModule, go.importObject);
             go.run(instance);
 
-            // Connect via WASM adapter (polls bubbletea_read at ~60fps)
+            // Connect via WASM adapter (the program tells it when to read bubbletea_read)
             booba.connectWasm();
             booba.focus();
         }

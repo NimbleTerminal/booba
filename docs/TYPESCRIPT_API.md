@@ -36,6 +36,20 @@ booba.connectWebSocket('ws://localhost:8080/ws');
 booba.focus();
 ```
 
+## Connecting
+
+```javascript
+booba.connectWebSocket(url)                   // A program on a server
+booba.connectAuto(wsUrl, wtUrl, certHashUrl)  // WebTransport, falling back to WebSocket
+booba.connectWasm(pollMs = 16)                // A program compiled to WebAssembly, in this page
+booba.connectAdapter(adapter)                 // Your own BoobaAdapter
+booba.disconnect()
+```
+
+`connectWasm(pollMs)`: a program built with a booba later than v0.15.0 announces its output, and the terminal reads it as it is written. `pollMs` is the interval of the polling fallback, in milliseconds. A program that does not announce its output is polled every `pollMs`. One that does is polled only as a safety net, every 250 ms or `pollMs` if that is longer. `new BoobaWasmAdapter(pollMs)` takes the same argument.
+
+For the protocols and the WASM bridge, see [ADAPTER_USAGE.md](../ADAPTER_USAGE.md).
+
 ## Terminal Options
 
 Supported terminal options include `fontSize`, `fontFamily`, `fontFaces`, `cols`, `rows`, `cursorBlink`, `cursorStyle`, `scrollback`, `allowOSC52`, `clipboardWrite`, `clipboardRead`, `allowUnsafePaste`, `colorScheme`, `allowOSC7501Actions`, `allowTransparency`, `convertEol`, `disableStdin`, `macOptionIsMeta`, `smoothScrollDuration`, `renderer`, and a full `theme` with 16-color palette and cursor/selection colors.

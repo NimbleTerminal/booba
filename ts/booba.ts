@@ -466,8 +466,13 @@ export class BoobaTerminal {
     }
 
     /**
-     * Connect to a BubbleTea program running in WASM
-     * @param pollMs Polling interval in milliseconds (default: 16ms / ~60fps)
+     * Connect to a BubbleTea program running in WASM.
+     *
+     * A program built with a booba that pushes its output tells the page when
+     * it has written, and the terminal reads at once. Such a program is polled
+     * only as a safety net, every 250 ms or `pollMs` if that is longer.
+     * @param pollMs How often to poll a program that does not push its output,
+     *   in milliseconds (default: 16ms / ~60fps)
      */
     connectWasm(pollMs: number = 16) {
         this.disconnect();

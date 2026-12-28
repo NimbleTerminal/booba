@@ -3,16 +3,34 @@
 // Package wasm provides a bridge for running BubbleTea programs in the browser.
 //
 // It registers JavaScript functions on window (bubbletea_read, bubbletea_write,
-// bubbletea_resize) that booba's BoobaWasmAdapter polls to shuttle data between
+// bubbletea_resize) that booba's BoobaWasmAdapter calls to shuttle data between
 // the ntwebterm terminal emulator and the Go program.
+//
+// Output:
+//
+// The program's output collects in a buffer that bubbletea_read returns and
+// empties. So that the page need not poll for it, NewProgram sets
+// window.bubbletea_push to true, and after every write to the buffer the
+// program calls window.bubbletea_notify, if the page has registered a function
+// there. The call passes no data and comes after the buffer is unlocked, so the
+// function may call bubbletea_read itself; BoobaWasmAdapter instead reads in a
+// microtask, which runs once Go next yields to the event loop, so everything
+// written until then (a frame written in pieces) is one read. A page that
+// registers nothing still gets all output by polling bubbletea_read.
+//
+// NewProgram also stores an opaque value in window.bubbletea_program to mark
+// which program the bridge belongs to. A program that a later NewProgram has
+// superseded does not notify. Pages must leave that value alone; they may wrap
+// the bridge functions.
 //
 // Program exit:
 //
 // Once the Go program returns, no Go function can be called from JavaScript
 // again, so [Program.Run] announces the exit before that happens: it stores the
 // unread output in window.bubbletea_final and sets window.bubbletea_exited to
-// true. The adapter delivers that final frame, stops polling, and reports the
-// session as disconnected. NewProgram resets both values.
+// true, then calls window.bubbletea_notify. The adapter delivers that final
+// frame, stops polling, and reports the session as disconnected. NewProgram
+// resets both values.
 //
 // Environment synthesis:
 //
@@ -64,6 +82,8 @@ type Program struct {
 	readFunc   js.Func
 	resizeFunc js.Func
 	resizes    chan tea.WindowSizeMsg
+	// token is this program's mark in window.bubbletea_program.
+	token js.Value
 }
 
 // NewProgram creates a new BubbleTea program for the browser.
@@ -85,10 +105,15 @@ func NewProgram(model tea.Model, opts ...tea.ProgramOption) *Program {
 		fromJS:  fromJS,
 		toJS:    toJS,
 		resizes: make(chan tea.WindowSizeMsg, 1),
+		token:   js.Global().Get("Object").New(),
 	}
+
+	toJS.onWrite = p.notify
 
 	js.Global().Set("bubbletea_exited", false)
 	js.Global().Set("bubbletea_final", "")
+	js.Global().Set("bubbletea_program", p.token)
+	js.Global().Set("bubbletea_push", true)
 
 	p.writeFunc = js.FuncOf(func(_ js.Value, args []js.Value) any {
 		if len(args) > 0 {
@@ -211,6 +236,33 @@ func (p *Program) publishExit() {
 	}
 	global.Set("bubbletea_final", string(p.toJS.ReadAndReset()))
 	global.Set("bubbletea_exited", true)
+	p.notify()
+}
+
+// notify tells the page that there is output to read, or an exit to see, by
+// calling window.bubbletea_notify if the page has registered a function there.
+// A superseded program stays silent: the page is reading another program's
+// output. Unlike publishExit, it goes by window.bubbletea_program and not by
+// bubbletea_read, which a page may have wrapped: a notification that turns out
+// to be stale costs the page one empty read, where a stale exit ends a session.
+//
+// The call is synchronous, and a page function that calls back into Go runs on
+// this goroutine, so notify must not be called with the output buffer locked:
+// a bubbletea_read from inside it would then block for good. A page function
+// that throws must not take the program down with it, so the panic that
+// syscall/js raises for it is dropped; the output stays in the buffer for the
+// page's next read.
+func (p *Program) notify() {
+	global := js.Global()
+	if !global.Get("bubbletea_program").Equal(p.token) {
+		return
+	}
+	fn := global.Get("bubbletea_notify")
+	if fn.Type() != js.TypeFunction {
+		return
+	}
+	defer func() { _ = recover() }()
+	fn.Invoke()
 }
 
 // TeaProgram returns the underlying *tea.Program for use with functions
@@ -240,11 +292,14 @@ func Run(model tea.Model, opts ...tea.ProgramOption) error {
 }
 
 // syncBuffer is a goroutine-safe buffer for bridging Go I/O with
-// JavaScript's single-threaded polling.
+// JavaScript's single-threaded reads.
 type syncBuffer struct {
 	mu   sync.Mutex
 	cond *sync.Cond
 	buf  bytes.Buffer
+	// onWrite, if set, is called after each write that added data, once the
+	// lock is released. Set it before the buffer is shared.
+	onWrite func()
 }
 
 func newSyncBuffer() *syncBuffer {
@@ -264,9 +319,12 @@ func (b *syncBuffer) Read(p []byte) (int, error) {
 
 func (b *syncBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
-	defer b.mu.Unlock()
 	n, err := b.buf.Write(p)
 	b.cond.Signal()
+	b.mu.Unlock()
+	if n > 0 && b.onWrite != nil {
+		b.onWrite()
+	}
 	return n, err
 }
 

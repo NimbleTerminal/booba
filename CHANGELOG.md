@@ -1,5 +1,34 @@
 # `booba` CHANGELOG
 
+## Unreleased
+
+### Changed
+
+- In WASM mode the Go program now tells the page when it has written output,
+  and the page reads it at once instead of asking every 16 ms. In headless
+  Chrome on an Apple M5 Max, the time from a key press to its output reaching
+  the terminal fell from a median of about 10 ms to about 1 ms with the
+  `booba-actions-example` demo, and calls into Go at rest fell from 62 to 4 a
+  second. The frame rate is unchanged. In a hidden tab, where browsers slow
+  timers down, output no longer waits for the next poll.
+- `connectWasm(pollMs)` and `new BoobaWasmAdapter(pollMs)`: `pollMs` is now the
+  interval of the polling fallback. A program that pushes is polled only as a
+  safety net, every 250 ms or `pollMs` if that is longer. A program built with
+  an older booba is polled every `pollMs`, as before. So is a program that
+  says it pushes but whose output turns up unannounced at a safety poll.
+- Old and new halves work together: a page with older assets polls a new
+  program, and a page with new assets polls an old one. Rebuild `app.wasm`
+  and refresh the assets (`booba-assets`) to get pushed output.
+- The WASM bridge has three new globals: `window.bubbletea_push`,
+  `window.bubbletea_notify` and `window.bubbletea_program`. See
+  [ADAPTER_USAGE.md](./ADAPTER_USAGE.md#2-wasm-mode-pure-embedding).
+
+### Fixed
+
+- `BoobaWasmAdapter.disconnect()` now also stops the wait for a program that
+  has not started yet. Before, that wait could report `connected` or
+  `disconnected` after the adapter was disconnected.
+
 ## [0.15.0] - 2026-12-17
 
 WASM apps start more reliably, mouse movement and dragging take less work

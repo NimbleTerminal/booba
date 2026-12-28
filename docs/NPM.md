@@ -38,7 +38,10 @@ The developer chooses the compiler for their app. This package ships neither
 `app.wasm` nor `wasm_exec.js`, so it does not tie the app to standard Go or TinyGo.
 The `connectWasm()` bridge expects `bubbletea_read`, `bubbletea_write`, and
 `bubbletea_resize` globals, plus the documented exit notifications; arbitrary
-WASM exports alone do not implement that interface.
+WASM exports alone do not implement that interface. A program that also sets
+`bubbletea_push` and calls `bubbletea_notify` has its output read as it is
+written; one that does not is polled. See
+[WASM mode](../ADAPTER_USAGE.md#2-wasm-mode-pure-embedding).
 
 `booba-assets` selects the runtime shim from the compiler you specify:
 

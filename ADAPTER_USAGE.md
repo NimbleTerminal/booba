@@ -104,9 +104,18 @@ const go = new Go();
 const instance = await WebAssembly.instantiate(appModule, go.importObject);
 go.run(instance);
 
-booba.connectWasm(16); // Poll every 16ms (~60fps)
+booba.connectWasm();
 booba.focus();
 ```
+
+**Output is pushed, with polling as the fallback.** A program built with a booba later than v0.15.0 tells the page each time it writes output, and the adapter reads it at once instead of waiting for a poll. A frame the program writes in several pieces is still one read. When the program exits, the page learns of that in the same way.
+
+`connectWasm(pollMs = 16)` takes the interval of the polling that remains:
+
+- A program that pushes is polled only as a safety net, every 250 ms, or every `pollMs` if that is longer. This poll notices a program that died without announcing its exit. If it ever finds output that the program did not announce, the adapter stops relying on push and polls every `pollMs` until it is connected again.
+- A program built with an older booba does not push. It is polled every `pollMs`, as before, so a page with new assets runs an old `app.wasm` unchanged.
+
+A page with older assets never asks to be told, and polls a new program every `pollMs` as before. The two halves can be upgraded in either order.
 
 Legacy pages can call `go.run(instance)` first if they start `booba.init()` in the same turn and call `booba.connectWasm()` as soon as initialization resolves. The bridge waits for initialization and uses the latest valid dimensions for Bubble Tea's first frame. During a resize burst it coalesces pending sizes while the model is busy.
 
@@ -129,8 +138,15 @@ For advanced use cases that need direct control over the JS bridge (custom `js.F
 
 **Required JS globals** (registered automatically by `booba.Run` / `booba.NewProgram`):
 - `window.bubbletea_write(data: string): void`
-- `window.bubbletea_read(): string`
+- `window.bubbletea_read(): string` returns all pending output and empties the buffer
 - `window.bubbletea_resize(cols: number, rows: number): void`
+
+**Globals for pushed output** (the Go side in versions later than v0.15.0; `connectWasm()` handles the page side):
+- `window.bubbletea_push`: the program sets this to `true` to say that it announces its output.
+- `window.bubbletea_notify(): void`: registered by the page. The program calls it, with no arguments, after every write of output and after publishing its exit. The call arrives while Go is in the middle of a write, so keep it short. `BoobaWasmAdapter` only queues a microtask there and calls `bubbletea_read` from the microtask, which runs once Go has yielded to the browser. Calling `bubbletea_read` directly from the function is allowed.
+- `window.bubbletea_program`: an opaque value the program uses to tell whether a later program has replaced it on the bridge. A replaced program no longer notifies. Leave this value alone. Wrapping the bridge functions, for example to time them, does not turn push off.
+
+**Exit**: before the Go program returns it sets `window.bubbletea_final` to its unread output and `window.bubbletea_exited` to `true`, then calls `window.bubbletea_notify`.
 
 ## 3. Custom Adapter
 
