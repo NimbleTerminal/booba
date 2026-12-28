@@ -84,24 +84,51 @@ export class BoobaWasmAdapter {
         const data = window.bubbletea_read();
         return data || null;
     }
-    boobaWrite(data) {
+    /**
+     * Whether the program has returned, so that no call into it can be made.
+     * A program can return inside the very call that hands it the key it quits
+     * on, and the adapter acts on an exit only in its next read; input or a
+     * resize that comes in between finds the exit flag here and brings that
+     * read forward.
+     */
+    programGone() {
         if (this.exited)
+            return true;
+        if (window.bubbletea_exited !== true)
+            return false;
+        this.notify();
+        return true;
+    }
+    boobaWrite(data) {
+        if (this.programGone())
             return;
         if (typeof window.bubbletea_write !== 'function') {
             console.warn('bubbletea_write not available');
             return;
         }
         const dataStr = typeof data === 'string' ? data : new TextDecoder().decode(data);
-        window.bubbletea_write(dataStr);
+        try {
+            window.bubbletea_write(dataStr);
+        }
+        catch {
+            // The bridge throws once the runtime is gone. The read finds out.
+            this.notify();
+        }
     }
     boobaResize(cols, rows, _widthPx, _heightPx) {
-        if (this.exited)
+        if (this.programGone())
             return;
         if (typeof window.bubbletea_resize !== 'function') {
             console.warn('bubbletea_resize not available');
             return;
         }
-        window.bubbletea_resize(cols, rows);
+        try {
+            window.bubbletea_resize(cols, rows);
+        }
+        catch {
+            this.notify();
+            return;
+        }
         console.log('Sent resize to WASM:', cols, rows);
     }
     /** Stops the timers and takes back window.bubbletea_notify, unless a later adapter owns it. */
@@ -162,12 +189,16 @@ export class BoobaWasmAdapter {
         this.pollInterval = window.setInterval(() => this.timedPoll(), ms);
     }
     timedPoll() {
+        // A browser runs the read that a notification queued before any timer.
+        // Where a timer does come first (fake timers in a test), what this
+        // poll finds was announced all the same.
+        const announced = this.readQueued;
         const hadOutput = this.poll();
         if (this.pollInterval === null)
             return; // exited, or disconnected by a callback
         // Every write of a program that pushes is announced and read before a
         // timer can fire. Output found here was not, so stop relying on push.
-        if (hadOutput && this.pollingForPush)
+        if (hadOutput && this.pollingForPush && !announced)
             this.pushFailed = true;
         // Another program may have taken over the bridge since the timer was set.
         if (this.programPushes() !== this.pollingForPush)

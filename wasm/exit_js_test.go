@@ -88,6 +88,36 @@ func TestSupersededProgramDoesNotPublishExit(t *testing.T) {
 	}
 }
 
+// A page that wraps bubbletea_read, to time or log it, is still reading this
+// program. Its exit must reach the page like any other: the runtime is gone
+// once Run returns, so output that is not handed over in bubbletea_final is
+// lost, and nothing else tells the page that the program ended.
+func TestRunPublishesExitWhenReadIsWrapped(t *testing.T) {
+	global := js.Global()
+	p := NewProgram(quitModel{})
+	global.Call("eval", `(() => {
+		const read = globalThis.bubbletea_read;
+		globalThis.bubbletea_read = () => read();
+	})()`)
+	installNotify(t, `() => { (globalThis.__notified ??= []).push(globalThis.bubbletea_exited === true); }`)
+
+	global.Call("bubbletea_resize", 80, 24)
+	if _, err := p.Run(); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if exited := global.Get("bubbletea_exited"); exited.Type() != js.TypeBoolean || !exited.Bool() {
+		t.Fatalf("bubbletea_exited = %v, want true", exited)
+	}
+	if final := global.Get("bubbletea_final").String(); !strings.Contains(final, "farewell from the model") {
+		t.Fatalf("bubbletea_final = %q, want the final frame", final)
+	}
+	calls := notified(t)
+	if len(calls) == 0 || !calls[len(calls)-1].Bool() {
+		t.Fatalf("the exit was not announced: %d notifications, none after bubbletea_exited was set", len(calls))
+	}
+}
+
 func TestRunWaitsForPendingBoobaTerminalInit(t *testing.T) {
 	global := js.Global()
 	var resolveGate js.Value

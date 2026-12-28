@@ -28,6 +28,12 @@
 - `BoobaWasmAdapter.disconnect()` now also stops the wait for a program that
   has not started yet. Before, that wait could report `connected` or
   `disconnected` after the adapter was disconnected.
+- A WASM program now announces its exit, with its last output, on a page that
+  has wrapped `window.bubbletea_read`. Before, such a page lost that output
+  and `window.bubbletea_exited` stayed `false`.
+- `BoobaWasmAdapter` no longer throws "Go program has already exited" from
+  input or a resize that follows, in the same turn, the key that made the
+  program quit, or from `connectWasm()` when the program has already exited.
 
 ## [0.15.0] - 2026-12-17
 

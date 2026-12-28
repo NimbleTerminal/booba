@@ -86,7 +86,15 @@ function startProgram(opts: { push: boolean }) {
         write(data: string) { out.push(data); notify(); },
         /** Output that no notification announces. */
         writeUnannounced(data: string) { out.push(data); },
-        exit(final: string) { w.bubbletea_final = final; w.bubbletea_exited = true; notify(); },
+        /** Publishes the exit; after it, as in Go, the runtime is gone. */
+        exit(final: string) { w.bubbletea_final = final; w.bubbletea_exited = true; notify(); this.die(); },
+        /** The runtime is gone: every bridge function throws from now on. */
+        die() {
+            const gone = () => { throw new Error('Go program has already exited'); };
+            read.mockImplementation(gone);
+            w.bubbletea_write.mockImplementation(gone);
+            w.bubbletea_resize.mockImplementation(gone);
+        },
     };
 }
 
@@ -187,6 +195,86 @@ describe('BoobaWasmAdapter with a program that pushes', () => {
         vi.advanceTimersByTime(2000);
         expect(program.read).not.toHaveBeenCalled();
         expect(w.bubbletea_notify).toBeUndefined();
+    });
+
+    it('does not call into a program that has announced its exit', async () => {
+        const program = startProgram({ push: true });
+        const { adapter, onData, onState } = connectAdapter(10);
+        await microtasks();
+
+        program.exit('bye');
+        // The exit is acted on in a microtask. Input and a resize sent in the
+        // same turn as the key that made the program quit come before it.
+        expect(() => adapter.boobaWrite('x')).not.toThrow();
+        expect(() => adapter.boobaResize(80, 24)).not.toThrow();
+        expect(w.bubbletea_write).not.toHaveBeenCalled();
+        expect(w.bubbletea_resize).not.toHaveBeenCalled();
+
+        await microtasks();
+        expect(onData.mock.calls).toEqual([['bye']]);
+        expect(onState).toHaveBeenLastCalledWith('disconnected', 'Program exited');
+    });
+
+    it.each([
+        ['input', (adapter: BoobaWasmAdapter) => adapter.boobaWrite('x')],
+        ['a resize', (adapter: BoobaWasmAdapter) => adapter.boobaResize(80, 24)],
+    ])('takes %s that the bridge refuses as a sign that the program is gone', async (_name, send) => {
+        const program = startProgram({ push: true });
+        const { adapter, onState } = connectAdapter(10);
+        await microtasks();
+
+        program.die(); // without announcing it
+        expect(() => send(adapter)).not.toThrow();
+        await microtasks(); // no timer has fired
+
+        expect(onState).toHaveBeenLastCalledWith('disconnected', 'Program exited');
+    });
+
+    it('connects to a program that has already exited', async () => {
+        const program = startProgram({ push: true });
+        program.exit('bye');
+
+        const adapter = new BoobaWasmAdapter(10);
+        const onData = vi.fn();
+        const states: string[] = [];
+        // BoobaTerminal sends the terminal's size as soon as it is told 'connected'.
+        expect(() => adapter.connect(onData, (state) => {
+            states.push(state);
+            if (state === 'connected') adapter.boobaResize(80, 24);
+        })).not.toThrow();
+        await microtasks();
+
+        expect(onData.mock.calls).toEqual([['bye']]);
+        expect(states).toEqual(['connected', 'disconnected']);
+    });
+
+    it('keeps relying on push when a timer fires before a notified read has run', async () => {
+        const program = startProgram({ push: true });
+        const { onData } = connectAdapter(10);
+        await microtasks();
+
+        // A browser runs the queued read before any timer. Fake timers, as
+        // here, run back to back: the write at 200 ms is announced, and the
+        // safety poll at 250 ms reads it before the queued read gets to.
+        setTimeout(() => program.write('frame'), 200);
+        vi.advanceTimersByTime(300);
+        await microtasks();
+        expect(onData.mock.calls).toEqual([['frame']]);
+
+        program.read.mockClear();
+        vi.advanceTimersByTime(1000);
+        expect(program.read.mock.calls.length).toBeLessThanOrEqual(10);
+    });
+
+    it('polls at pollMs when that is longer than the safety interval', async () => {
+        const program = startProgram({ push: true });
+        connectAdapter(500);
+        await microtasks();
+        program.read.mockClear();
+
+        vi.advanceTimersByTime(1000);
+
+        expect(program.read).toHaveBeenCalledTimes(2);
     });
 
     it('notices at the safety poll a program that died without announcing it', async () => {
@@ -295,6 +383,20 @@ describe('BoobaWasmAdapter with a program that does not push', () => {
 
         vi.advanceTimersByTime(990);
         expect(program.read).toHaveBeenCalledTimes(100);
+    });
+
+    it('acts on an exit it learns of from input, without waiting for a poll', async () => {
+        const program = startProgram({ push: false });
+        const { adapter, onData, onState } = connectAdapter(10);
+        await microtasks();
+
+        program.exit('bye'); // sets the flag; this program does not notify
+        adapter.boobaWrite('x');
+        await microtasks(); // no timer has fired
+
+        expect(w.bubbletea_write).not.toHaveBeenCalled();
+        expect(onData.mock.calls).toEqual([['bye']]);
+        expect(onState).toHaveBeenLastCalledWith('disconnected', 'Program exited');
     });
 
     it('goes back to pollMs when it replaces a program that pushed', async () => {

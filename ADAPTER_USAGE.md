@@ -144,7 +144,7 @@ For advanced use cases that need direct control over the JS bridge (custom `js.F
 **Globals for pushed output** (the Go side in versions later than v0.15.0; `connectWasm()` handles the page side):
 - `window.bubbletea_push`: the program sets this to `true` to say that it announces its output.
 - `window.bubbletea_notify(): void`: registered by the page. The program calls it, with no arguments, after every write of output and after publishing its exit. The call arrives while Go is in the middle of a write, so keep it short. `BoobaWasmAdapter` only queues a microtask there and calls `bubbletea_read` from the microtask, which runs once Go has yielded to the browser. Calling `bubbletea_read` directly from the function is allowed.
-- `window.bubbletea_program`: an opaque value the program uses to tell whether a later program has replaced it on the bridge. A replaced program no longer notifies. Leave this value alone. Wrapping the bridge functions, for example to time them, does not turn push off.
+- `window.bubbletea_program`: an opaque value the program uses to tell whether a later program has replaced it on the bridge. A replaced program neither notifies nor announces its exit. Leave this value alone. The bridge functions may be wrapped, for example to time them: push and the exit announcement go by this value, not by the functions.
 
 **Exit**: before the Go program returns it sets `window.bubbletea_final` to its unread output and `window.bubbletea_exited` to `true`, then calls `window.bubbletea_notify`.
 

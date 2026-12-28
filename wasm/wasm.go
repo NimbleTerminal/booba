@@ -20,8 +20,8 @@
 //
 // NewProgram also stores an opaque value in window.bubbletea_program to mark
 // which program the bridge belongs to. A program that a later NewProgram has
-// superseded does not notify. Pages must leave that value alone; they may wrap
-// the bridge functions.
+// superseded neither notifies nor announces its exit. Pages must leave that
+// value alone; they may wrap the bridge functions.
 //
 // Program exit:
 //
@@ -225,15 +225,23 @@ func waitForTerminalInit() {
 	<-ready
 }
 
+// live reports whether this program still owns the bridge, going by the mark
+// NewProgram left in window.bubbletea_program. The bridge functions themselves
+// do not say: a page may have wrapped them, and a wrapped bubbletea_read still
+// reads this program.
+func (p *Program) live() bool {
+	return js.Global().Get("bubbletea_program").Equal(p.token)
+}
+
 // publishExit hands the unread output to JavaScript and flags the exit. A
 // program that a later NewProgram has superseded on the bridge stays silent:
 // the flag and the final frame belong to whichever program is registered, and
 // a stale exit would end the live program's session from under it.
 func (p *Program) publishExit() {
-	global := js.Global()
-	if !global.Get("bubbletea_read").Equal(p.readFunc.Value) {
+	if !p.live() {
 		return
 	}
+	global := js.Global()
 	global.Set("bubbletea_final", string(p.toJS.ReadAndReset()))
 	global.Set("bubbletea_exited", true)
 	p.notify()
@@ -242,9 +250,7 @@ func (p *Program) publishExit() {
 // notify tells the page that there is output to read, or an exit to see, by
 // calling window.bubbletea_notify if the page has registered a function there.
 // A superseded program stays silent: the page is reading another program's
-// output. Unlike publishExit, it goes by window.bubbletea_program and not by
-// bubbletea_read, which a page may have wrapped: a notification that turns out
-// to be stale costs the page one empty read, where a stale exit ends a session.
+// output.
 //
 // The call is synchronous, and a page function that calls back into Go runs on
 // this goroutine, so notify must not be called with the output buffer locked:
@@ -253,11 +259,10 @@ func (p *Program) publishExit() {
 // syscall/js raises for it is dropped; the output stays in the buffer for the
 // page's next read.
 func (p *Program) notify() {
-	global := js.Global()
-	if !global.Get("bubbletea_program").Equal(p.token) {
+	if !p.live() {
 		return
 	}
-	fn := global.Get("bubbletea_notify")
+	fn := js.Global().Get("bubbletea_notify")
 	if fn.Type() != js.TypeFunction {
 		return
 	}
