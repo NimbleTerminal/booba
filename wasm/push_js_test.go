@@ -36,6 +36,28 @@ func notified(t *testing.T) []js.Value {
 	return out
 }
 
+// yieldToEventLoop returns once the JavaScript event loop has run: it waits
+// for a timer callback, which only the event loop can call, and the event loop
+// runs every queued microtask before it. A sleep is no substitute. Go returns
+// to JavaScript only when no goroutine can run, so a sleep that ends while Go
+// is still busy (a garbage collection, a slow machine) never lets the page run.
+func yieldToEventLoop(t *testing.T) {
+	t.Helper()
+	ran := make(chan struct{})
+	var cb js.Func
+	cb = js.FuncOf(func(js.Value, []js.Value) any {
+		close(ran)
+		return nil
+	})
+	defer cb.Release()
+	js.Global().Call("setTimeout", cb, 0)
+	select {
+	case <-ran:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the JavaScript event loop never ran the timer")
+	}
+}
+
 // writeOutput writes s the way Bubble Tea does: to the io.Writer that
 // NewProgram passed to tea.WithOutput.
 func writeOutput(t *testing.T, p *Program, s string) {
@@ -108,7 +130,7 @@ func TestWritesBeforeYieldingAreOneRead(t *testing.T) {
 		t.Fatalf("the page read %v while Go was still writing", got)
 	}
 
-	time.Sleep(10 * time.Millisecond) // yield to the JavaScript event loop
+	yieldToEventLoop(t)
 
 	got := notified(t)
 	if len(got) != 1 || got[0].String() != "one two three" {
