@@ -78,3 +78,31 @@ jobs:
         with:
           version: "~> v2"
           args: release --snapshot --clean
+
+  # The native Go tests on macOS. We ship macOS binaries, but the job above
+  # only cross-compiles them, and the PTY, child-process and resize code in
+  # serve/ is where macOS and Linux differ. The other checks give the same
+  # result on any OS, so they stay on Linux.
+  #
+  # Macs are the scarce runners, so this waits for the Linux job to pass and
+  # runs only for main and pull requests, not for every branch push.
+  #
+  # Which Macs is a setting, not an edit: the repository or organization
+  # variable MACOS_RUNNER names the runner (nomac, say), and with none set
+  # it is GitHub's own.
+  macos:
+    name: go test (macOS on ${{ vars.MACOS_RUNNER || 'macos-latest' }})
+    needs: test_and_build
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # The embedded assets are committed, so this needs no Node step.
+      - name: Test
+        run: go test ./...

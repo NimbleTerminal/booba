@@ -1,5 +1,13 @@
 # `booba` CHANGELOG
 
+## Unreleased
+
+### Changed
+
+- CI runs the native Go tests on macOS as well, after the Linux job passes,
+  for `main` and pull requests. The repository or organization variable
+  `MACOS_RUNNER` names the runner; with none set it is GitHub's `macos-latest`.
+
 ## [0.16.0] - 2026-12-28
 
 In WASM mode, output reaches the terminal as the program writes it instead

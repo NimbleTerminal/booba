@@ -47,6 +47,11 @@ replaces `dist/` during the package test. For cross-platform release archives, r
 publishes. Browser interaction, signing credentials, remote CI, and registry access
 still need their release checks.
 
+Remote CI runs these checks on Linux. For `main` and pull requests it then runs
+the native Go tests (`go test ./...`) on macOS, on the runner named by the
+`MACOS_RUNNER` repository or organization variable, or GitHub's `macos-latest`
+when it is unset.
+
 ### Updating ntwebterm
 
 ```sh
