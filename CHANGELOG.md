@@ -1,6 +1,9 @@
 # `booba` CHANGELOG
 
-## [Unreleased]
+## [0.17.0] - 2027-01-01
+
+A browser program that is always busy no longer freezes its tab, and booba moves
+to Bubble Tea v2.5.0.
 
 ### Changed
 
