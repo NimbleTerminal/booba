@@ -1,5 +1,12 @@
 # `booba` CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- `checksums.txt` has a signed build provenance attestation too, like the release
+  archives.
+
 ## [0.17.0] - 2027-01-01
 
 A browser program that is always busy no longer freezes its tab, and booba moves

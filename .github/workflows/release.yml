@@ -65,7 +65,10 @@ jobs:
       - name: Attest release archives
         uses: actions/attest-build-provenance@v4
         with:
-          subject-checksums: dist/checksums.txt
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
 
   # Publishes @nimbleterminal/booba: staged on npmjs.com for maintainer
   # approval, and mirrored to GitHub Packages. Each target has its own switch.
