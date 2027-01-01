@@ -10,8 +10,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// busyModel ticks every 5 ms and works for 20 ms per tick, as a program does
-// whose frames take longer to draw than the time between them.
+// busyModel starts its next 20 ms of work as soon as the last is done, as a
+// program does that always has a frame due.
 type busyModel struct{ ticks int }
 
 type busyTick struct{}
@@ -26,12 +26,11 @@ func (m busyModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.ticks == 20 {
 		return m, tea.Quit
 	}
-	draw := func() tea.Msg {
+	return m, func() tea.Msg {
 		for start := time.Now(); time.Since(start) < 20*time.Millisecond; {
 		}
-		return nil
+		return busyTick{}
 	}
-	return m, tea.Batch(draw, tea.Tick(5*time.Millisecond, func(time.Time) tea.Msg { return busyTick{} }))
 }
 
 func (busyModel) View() tea.View { return tea.NewView("") }

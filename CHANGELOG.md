@@ -6,6 +6,11 @@
 
 - A release stops when its macOS programs cannot be signed and notarized. Before,
   a missing signing secret would have published unsigned ones.
+- Update Bubble Tea from v2.4.1 to
+  [v2.5.0](https://github.com/charmbracelet/bubbletea/releases/tag/v2.5.0).
+  Terminal commands hidden in a view's text no longer reach the terminal, and
+  an idle program stops waking up to draw. A program that does not use the
+  alternate screen now leaves the last line of its view behind when it quits.
 
 ### Fixed
 

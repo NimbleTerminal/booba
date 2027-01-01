@@ -229,9 +229,9 @@ factories may decline a session by closing it before returning.
 
 ## Dependency refresh notes
 
-The December 2026 refresh uses Bubble Tea v2.4.1 (upstream, no fork),
-`@nimbleterminal/ntwebterm` v0.7.1, Vitest 5, Happy DOM 21, and golangci-lint
-v2.15.0. TypeScript remains at 5.9.3: TypeScript 7.0.2's
+Booba uses Bubble Tea v2.5.0 (upstream, no fork) since January 2027. The
+December 2026 refresh brought `@nimbleterminal/ntwebterm` v0.7.1, Vitest 5,
+Happy DOM 21, and golangci-lint v2.15.0. TypeScript remains at 5.9.3: TypeScript 7.0.2's
 built-in WebGPU declarations conflict with the packaged `@webgpu/types`
 reference during strict consumer checks. Revisit that upgrade with a declaration
 strategy that also supports existing TypeScript consumers; do not hide the
