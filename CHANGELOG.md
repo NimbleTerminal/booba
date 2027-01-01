@@ -1,6 +1,11 @@
 # `booba` CHANGELOG
 
-## Unreleased
+## [0.16.1] - 2026-12-31
+
+ntwebterm moves to v0.7.1, bringing translucent WebGL2 and WebGPU backgrounds,
+live theme updates, CSS-scaled pointer coordinates, and cursor-anchored IME
+composition. `TouchInput` likewise maps touch gestures in canvas layout pixels
+under CSS scaling.
 
 ### Changed
 
