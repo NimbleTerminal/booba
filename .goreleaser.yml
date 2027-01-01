@@ -68,7 +68,8 @@ checksum:
 
 notarize:
   macos:
-    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+    # A release must stop, not publish unsigned programs, when a secret is missing.
+    - enabled: '{{ not .IsSnapshot }}'
       ids:
         - booba
         - booba-assets

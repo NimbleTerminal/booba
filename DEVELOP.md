@@ -194,7 +194,7 @@ Verify a downloaded archive or tarball with `gh attestation verify <file> --repo
 
 ### Release CI secrets
 
-The following secrets are optional; when absent, macOS notarization is skipped and the release proceeds with unsigned binaries.
+Every release needs these secrets. Without them the release stops before it publishes anything, because we do not publish unsigned macOS programs. Snapshots, in CI and locally, are not signed.
 
 | Secret | Purpose |
 |--------|---------|

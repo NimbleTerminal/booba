@@ -1,5 +1,12 @@
 # `booba` CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- A release stops when its macOS programs cannot be signed and notarized. Before,
+  a missing signing secret would have published unsigned ones.
+
 ## [0.16.1] - 2026-12-31
 
 ntwebterm moves to v0.7.1, bringing translucent WebGL2 and WebGPU backgrounds,
