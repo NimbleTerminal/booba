@@ -54,6 +54,20 @@ describe('TouchInput', () => {
         expect(sent).toEqual([sgr(0, 3, 3), sgr(0, 3, 3, 'm'), sgr(0, 1, 1), sgr(0, 80, 24, 'm')]);
     });
 
+    it('maps touch coordinates in canvas layout pixels under ancestor CSS transform scale and zoom', () => {
+        canvas.style.width = '800px';
+        canvas.style.height = '480px';
+        // transform: scale(0.5) halves the rendered bounding box while layout CSS size stays 800x480.
+        vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 50, width: 400, height: 240 } as DOMRect);
+        event('touchstart', [touch(300, 170)]);
+        event('touchend', [], [touch(300, 170)]);
+        // zoom: 1.5 enlarges the rendered bounding box to 1200x720.
+        vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 50, width: 1200, height: 720 } as DOMRect);
+        event('touchstart', [touch(700, 410)]);
+        event('touchend', [], [touch(700, 410)]);
+        expect(sent).toEqual([sgr(0, 41, 13), sgr(0, 41, 13, 'm'), sgr(0, 41, 13), sgr(0, 41, 13, 'm')]);
+    });
+
     it('emits press, held-button motion and release, coalescing moves per frame and skipping repeated cells', () => {
         event('touchstart', [touch(105, 55)]);
         expect(event('touchmove', [touch(115, 75)]).defaultPrevented).toBe(true);

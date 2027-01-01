@@ -51,7 +51,7 @@ adjust our wrapper code for API changes.
 - **Source branch:** `main` — NimbleTerminal’s browser layer, descended from Coder’s wrapper.
 - **Coder origin:** `github.com/coder/ghostty-web`. No longer tracked: we do
   not port its changes or check parity against it.
-- **Last fork API parity check:** 2026-12-28 (`@nimbleterminal/ntwebterm` v0.7.0 from npm, tag `7325781`; libghostty-vt 1.1.0; no Booba wrapper changes required)
+- **Last fork API parity check:** 2026-12-31 (`@nimbleterminal/ntwebterm` v0.7.1 from npm, tag `263cf05`; libghostty-vt 1.1.0; updated `TouchInput` for CSS-scaled canvases)
 
 ### What comes from upstream
 

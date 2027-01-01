@@ -4,9 +4,26 @@
 
 ### Changed
 
+- Update `@nimbleterminal/ntwebterm` to v0.7.1: `allowTransparency` now
+  applies to WebGL2 and WebGPU backgrounds (including `#RGB`, `#RGBA`,
+  `#RRGGBBAA`, and `rgb()`/`rgba()` theme colors), assigning
+  `booba.terminal.options.theme` updates open terminals immediately (with
+  mode 2031 notifications), pointer coordinates stay accurate under ancestor
+  CSS `transform: scale()` and `zoom`, and IME candidate windows and preedit
+  text anchor to the terminal cursor. Focus now lives on `term.textarea`
+  rather than a `contenteditable` container, so container focus styles should
+  use `:focus-within` and focus checks should use
+  `container.contains(document.activeElement)`. See the
+  [ntwebterm changelog](https://github.com/NimbleTerminal/ntwebterm/blob/v0.7.1/CHANGELOG.md).
 - CI runs the native Go tests on macOS as well, after the Linux job passes,
   for `main` and pull requests. The repository or organization variable
   `MACOS_RUNNER` names the runner; with none set it is GitHub's `macos-latest`.
+
+### Fixed
+
+- `TouchInput` now maps touch coordinates in canvas layout pixels so
+  mouse-tracking gestures stay aligned under ancestor CSS `transform: scale()`
+  and `zoom`.
 
 ## [0.16.0] - 2026-12-28
 

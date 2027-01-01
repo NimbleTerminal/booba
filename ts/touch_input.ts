@@ -39,9 +39,13 @@ export class TouchInput {
         const { cols, rows } = this.options.getSize();
         if (!this.canvas || !metrics || metrics.width <= 0 || metrics.height <= 0 || cols <= 0 || rows <= 0) return null;
         const rect = this.canvas.getBoundingClientRect();
+        const layoutWidth = parseFloat(this.canvas.style.width) || this.canvas.clientWidth || rect.width;
+        const layoutHeight = parseFloat(this.canvas.style.height) || this.canvas.clientHeight || rect.height;
+        const localX = rect.width > 0 ? ((point.clientX - rect.left) * layoutWidth) / rect.width : point.clientX - rect.left;
+        const localY = rect.height > 0 ? ((point.clientY - rect.top) * layoutHeight) / rect.height : point.clientY - rect.top;
         return {
-            x: Math.max(1, Math.min(cols, Math.floor((point.clientX - rect.left) / metrics.width) + 1)),
-            y: Math.max(1, Math.min(rows, Math.floor((point.clientY - rect.top) / metrics.height) + 1)),
+            x: Math.max(1, Math.min(cols, Math.floor(localX / metrics.width) + 1)),
+            y: Math.max(1, Math.min(rows, Math.floor(localY / metrics.height) + 1)),
         };
     }
 
