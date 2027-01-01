@@ -7,6 +7,14 @@
 - A release stops when its macOS programs cannot be signed and notarized. Before,
   a missing signing secret would have published unsigned ones.
 
+### Fixed
+
+- A browser program that takes longer to draw a frame than the time between its
+  ticks no longer freezes the tab. Go never went idle, so the page got no turn
+  to paint or to pass on input; `booba.Run` now gives it one. A program that
+  passes its own `tea.WithFilter` replaces this and must leave the page time
+  itself.
+
 ## [0.16.1] - 2026-12-31
 
 ntwebterm moves to v0.7.1, bringing translucent WebGL2 and WebGPU backgrounds,

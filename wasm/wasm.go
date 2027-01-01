@@ -32,6 +32,15 @@
 // frame, stops polling, and reports the session as disconnected. NewProgram
 // resets both values.
 //
+// Busy programs:
+//
+// The page can run only while the Go program is idle. A program that takes
+// longer to draw a frame than the time between its ticks is never idle, which
+// would freeze the tab, so the program NewProgram returns holds a message back
+// when the page has waited too long for a turn. It does so in a Bubble Tea
+// message filter: a program that passes its own tea.WithFilter replaces it, and
+// must then leave the page time itself.
+//
 // Environment synthesis:
 //
 // During package initialization (before any consumer code runs), this package
@@ -82,6 +91,7 @@ type Program struct {
 	readFunc   js.Func
 	resizeFunc js.Func
 	resizes    chan tea.WindowSizeMsg
+	turns      *pageTurns
 	// token is this program's mark in window.bubbletea_program.
 	token js.Value
 }
@@ -92,9 +102,12 @@ func NewProgram(model tea.Model, opts ...tea.ProgramOption) *Program {
 	fromJS := newSyncBuffer()
 	toJS := newSyncBuffer()
 
+	turns := &pageTurns{}
+
 	baseOpts := []tea.ProgramOption{
 		tea.WithInput(fromJS),
 		tea.WithOutput(toJS),
+		tea.WithFilter(turns.filter),
 	}
 
 	teaProg := tea.NewProgram(model, append(baseOpts, opts...)...)
@@ -105,6 +118,7 @@ func NewProgram(model tea.Model, opts ...tea.ProgramOption) *Program {
 		fromJS:  fromJS,
 		toJS:    toJS,
 		resizes: make(chan tea.WindowSizeMsg, 1),
+		turns:   turns,
 		token:   js.Global().Get("Object").New(),
 	}
 
@@ -161,6 +175,7 @@ func NewProgram(model tea.Model, opts ...tea.ProgramOption) *Program {
 // functions are released it publishes the exit to JavaScript (see the package
 // documentation), because nothing in Go is callable once Run has returned.
 func (p *Program) Run() (tea.Model, error) {
+	defer p.turns.close()
 	defer p.writeFunc.Release()
 	defer p.readFunc.Release()
 	defer close(p.resizes)
