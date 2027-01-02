@@ -120,7 +120,7 @@ Use `go tool booba-assets --toolchain tinygo web/` for TinyGo's shim, or
 See [ADAPTER_USAGE.md](./ADAPTER_USAGE.md) for the full WASM embedding workflow.
 
 **Requirements:**
-- Go 1.26.8+ (matching the `go` directive in `go.mod`; WebAssembly support is built-in)
+- Go 1.26.8+ (matching the `go` directive in `go.mod`; WebAssembly support is built-in). The `toolchain` line is the Go that release programs are built with, and CI tests both.
 - Bubble Tea v2.3.0+ (booba's `go.mod` requires it)
 
 **Runtime:**
@@ -177,7 +177,7 @@ The hidden `booba docs` subcommand drives this: `booba docs man -o <dir>`, `boob
 
 A release is a `v<major>.<minor>.<patch>` tag pushed to `main`; `.github/workflows/release.yml` does the rest.
 
-1. Set the version in `package.json` (and `package-lock.json`) and date the `CHANGELOG.md` section. Run `task ci`, commit, and push `main`.
+1. Set `toolchain` in `go.mod` to the newest Go patch release: it builds the programs we publish, standard library fixes included. Set the version in `package.json` (and `package-lock.json`) and date the `CHANGELOG.md` section. Run `task ci`, commit, and push `main`.
 2. Tag that commit and push the tag. The tag must equal the `package.json` version, or the npm job stops.
 3. The `release-binaries` job re-checks the embedded assets and ntwebterm's provenance, then runs [GoReleaser](https://goreleaser.com) and attests the archives.
 4. The `publish-npm` job packs and attests the npm tarball and stages it on npmjs.com. Approve it there with 2FA (`npm stage list @nimbleterminal/booba`, `npm stage approve <stage-id>`), then re-run the `publish-npm` job to publish the GitHub Packages mirror. [docs/NPM.md](docs/NPM.md#publishing) has the details and the one-time setup.

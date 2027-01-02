@@ -48,6 +48,11 @@ jobs:
       - name: Test
         run: task test
 
+      # setup-go installs go.mod's toolchain, the Go our programs are built
+      # with. Programs that import booba may use any Go from its go line on.
+      - name: Test on the oldest Go we support
+        run: GOTOOLCHAIN="go$(awk '$1 == "go" { print $2; exit }' go.mod)" go test ./...
+
       - name: gofmt
         run: |
           fmt_files=$(gofmt -l .)
