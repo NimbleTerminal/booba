@@ -1,9 +1,21 @@
 # `booba` CHANGELOG
 
-## [Unreleased]
+## [0.17.1] - 2027-01-01
+
+The programs on the release page are built with Go 1.27.5. If you run a `booba`
+you downloaded, please update.
+
+### Security
+
+- `booba`, `booba-assets` and `booba-sip-client` v0.17.0 were built with Go
+  1.26.8. Its standard library has known vulnerabilities that booba's code
+  reaches, most of them in the web server; `govulncheck` lists 17, and none with
+  Go 1.27.5. Earlier releases are affected too. A program that imports booba is
+  built with your own Go, so keep that up to date.
 
 ### Changed
 
+- booba still needs only Go 1.26.8, and CI now tests that version and Go 1.27.5.
 - `checksums.txt` has a signed build provenance attestation too, like the release
   archives.
 
